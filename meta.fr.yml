@@ -1,0 +1,24 @@
+# Surcharge française du catalogue. Elle ne porte QUE `repo.title`,
+# `repo.description`, et les `title` / `description` des sections, appariés
+# par `id` et non par position.
+#
+# La langue par défaut de l'outil est l'anglais : `meta.yml` porte donc
+# l'anglais, et ce fichier le français. Sans lui, une session anglaise lit les
+# titres de sections tels qu'ils sont écrits dans `meta.yml`.
+
+repo:
+  title: "Rudder : configuration et conformité en continu"
+  description: |
+    Les labs de la formation Rudder : installer le serveur, enregistrer et
+    dépanner des agents, gérer les utilisateurs, configurer un parc avec des
+    règles et des directives, auditer avant d'appliquer, puis écrire ses
+    propres techniques. Cible : Rudder 9.2.2 depuis le dépôt officiel, un
+    serveur et deux agents Debian 13.
+
+sections:
+  - id: r1
+    title: "Rudder : les bases"
+    description: Installer le serveur, enregistrer des agents, configurer et auditer un parc.
+  - id: r2
+    title: Rudder avancé
+    description: Écrire ses propres techniques et étendre le serveur.

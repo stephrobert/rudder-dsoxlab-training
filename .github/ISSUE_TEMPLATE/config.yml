@@ -1,0 +1,11 @@
+# `blank_issues_enabled: true` est délibéré : une version de dsoxlab
+# antérieure à `support --issue` dépose un corps libre, et cette voie doit
+# continuer de marcher.
+blank_issues_enabled: true
+contact_links:
+  - name: "Security vulnerability / Vulnérabilité de sécurité"
+    url: https://github.com/stephrobert/rudder-dsoxlab-training/security/advisories/new
+    about: "Report it privately, never in a public issue. / Signalez-la en privé, jamais dans une issue publique."
+  - name: "dsoxlab tool defect / Défaut de l'outil dsoxlab"
+    url: https://github.com/stephrobert/dsoxlab/issues/new/choose
+    about: "The engine crashes or misbehaves, regardless of a lab. / Le moteur plante ou se comporte mal, indépendamment d'un lab."

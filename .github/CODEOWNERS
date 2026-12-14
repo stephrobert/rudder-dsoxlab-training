@@ -1,0 +1,17 @@
+# Default owner for everything in the repository: GitHub requests their review
+# on every pull request. The ruleset proposed in RELEASING does not REQUIRE a
+# code-owner review (a single maintainer cannot approve their own pull
+# request); turn `require_code_owner_review` on once the catalog has several.
+* @stephrobert
+
+# The CI/CD chain is the most sensitive surface in the repo: any change here can
+# exfiltrate secrets or weaken every other gate. Owned explicitly so a review is
+# always requested, even if the default owner above is ever broadened.
+/.github/workflows/ @stephrobert
+/.github/dependabot.yml @stephrobert
+/.plumber.yaml @stephrobert
+/.poutine.yml @stephrobert
+/.pre-commit-config.yaml @stephrobert
+
+# Encrypted trainer solutions (ansible-vault): a leak here defeats every lab.
+/labs/*/solution/ @stephrobert

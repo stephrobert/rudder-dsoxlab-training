@@ -1,0 +1,51 @@
+# Catalogue rudder-dsoxlab-training, décrit par le contrat v1 de dsoxlab.
+#
+# `repo.id` sert de clé pour l'état local de ce catalogue : le changer
+# déplace ces emplacements.
+schema_version: 1
+
+repo:
+  id: rudder-dsoxlab-training
+  category: rudder-dsoxlab-training
+  title: "Rudder: continuous configuration and compliance"
+  description: |
+    Hands-on labs for the Rudder course: install the server, enroll and
+    troubleshoot agents, manage users, configure a fleet with rules and
+    directives, audit before enforcing, then write your own techniques.
+    Target is Rudder 9.2.2 from the official repository, one server and
+    two agents on Debian 13.
+
+# Trois machines Debian 13 sur un réseau dédié. Le serveur porte l'interface
+# web, PostgreSQL et le serveur de politiques : 4 Go comme le PoC du
+# 2026-12-14, où il tenait sans swap. Les deux agents restent à 1 Go.
+infra:
+  provider: kvm
+  network: lab-rudder
+  cidr: 10.10.150.0/24
+  hosts:
+    - name: rudder.lab
+      distro: debian13
+      role: server
+      ram_mb: 4096
+      vcpu: 2
+      disk_gb: 20
+    - name: web-01.lab
+      distro: debian13
+      role: agent
+    - name: web-02.lab
+      distro: debian13
+      role: agent
+  providers:
+    kvm:
+      libvirt_uri: "qemu:///system"
+      bridge_name: "virbr-rudder"
+
+sections:
+  - id: r1
+    title: "Rudder: the basics"
+    description: Install the server, enroll agents, configure and audit a fleet.
+    labs: []
+  - id: r2
+    title: Advanced Rudder
+    description: Write your own techniques and extend the server.
+    labs: []

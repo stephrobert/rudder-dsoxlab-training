@@ -1,0 +1,75 @@
+name: "Lab problem / Problème sur un lab"
+description: "Wrong statement, test failing wrongly, missing fixture or documentation / Énoncé faux, test qui échoue à tort, fixture ou documentation manquante"
+labels: ["lab"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository, `stephrobert/rudder-dsoxlab-training`, holds the **labs**. For a
+        defect of the tool itself (`dsoxlab` crashes, a command misbehaves),
+        open the issue on https://github.com/stephrobert/dsoxlab/issues instead.
+
+        Ce dépôt, `stephrobert/rudder-dsoxlab-training`, porte les **labs**. Pour un défaut
+        de l'outil lui-même (`dsoxlab` plante, une commande se comporte mal),
+        ouvrez plutôt l'issue sur https://github.com/stephrobert/dsoxlab/issues
+  - type: input
+    id: lab
+    attributes:
+      label: "Lab / Lab concerné"
+      description: "The id given by `dsoxlab list-labs`. / L'identifiant rendu par `dsoxlab list-labs`."
+      placeholder: "<lab-id>"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened / Ce qui s'est passé"
+      description: "What you expected, and what you got instead. / Ce que vous attendiez, et ce que vous avez obtenu à la place."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "Steps to reproduce / Étapes pour reproduire"
+      description: "The exact commands, and from which directory. / Les commandes exactes, depuis quel répertoire."
+      placeholder: |
+        1. dsoxlab run <lab>
+        2. ...
+    validations:
+      required: false
+  - type: textarea
+    id: support
+    attributes:
+      label: "Diagnostic report / Rapport de diagnostic"
+      description: >-
+        Output of `dsoxlab support`, anonymised by default. /
+        Sortie de `dsoxlab support`, anonymisée par défaut : ni chemin
+        personnel, ni adresse publique, ni nom de machine.
+      render: markdown
+    validations:
+      required: false
+  - type: input
+    id: os
+    attributes:
+      label: "Operating system / Système d'exploitation"
+      placeholder: Ubuntu 24.04 / AlmaLinux 10 / ...
+    validations:
+      required: false
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: "Lab runtime / Runtime du lab"
+      options:
+        - shell
+        - vm
+        - not applicable
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Output / logs (Sortie / journaux)"
+      description: "Rendered as code, no backticks needed. / Rendu comme du code, pas besoin de backticks."
+      render: shell
+    validations:
+      required: false

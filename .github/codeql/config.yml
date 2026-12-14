@@ -1,0 +1,17 @@
+# Configuration CodeQL d'un catalogue de labs.
+#
+# Les fixtures sont le point de départ des labs. Certaines sont volontairement
+# fautives, parce que la faute est le sujet du lab : les analyser ferait des
+# alertes permanentes sans rien protéger. Les solutions sont chiffrées : CodeQL
+# n'en lirait rien.
+#
+# Restent analysés, et ce sont eux qui peuvent nuire à quelqu'un :
+#
+#   .github/workflows/   les workflows du catalogue lui-même
+#   scripts/             l'outillage de validation des labs
+#   labs/**/challenge/   les tests pytest joués sur la machine de l'apprenant
+name: "Catalogue de labs, hors fixtures et solutions des labs"
+
+paths-ignore:
+  - "labs/**/fixtures/**"
+  - "labs/**/solution/**"
