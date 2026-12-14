@@ -1,0 +1,15 @@
+title: "Enregistrer un agent Rudder et lire son premier run"
+description: |
+  Le serveur Rudder est prêt, web-01.lab n'a pas encore d'agent. Installez
+  l'agent depuis le dépôt officiel, désignez-lui son serveur, envoyez son
+  inventaire, acceptez le node en connaissance de cause et obtenez un premier
+  rapport. L'autre machine du parc ne doit pas être enregistrée par erreur.
+criteria:
+  - id: agent-officiel
+    label: "web-01.lab porte rudder-agent 9.2.2 venu du dépôt officiel"
+  - id: bon-serveur
+    label: "L'agent de web-01.lab désigne rudder.lab"
+  - id: node-accepte
+    label: "Le serveur a accepté web-01.lab, et en a reçu un rapport envoyé après le début du lab"
+  - id: parc-intact
+    label: "Seul web-01.lab a été enregistré, et l'agent du serveur rend toujours compte"

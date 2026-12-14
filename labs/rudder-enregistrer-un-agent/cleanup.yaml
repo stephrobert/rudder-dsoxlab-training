@@ -1,0 +1,22 @@
+---
+# Joué par `dsoxlab clean` : retire les agents de web-01.lab et web-02.lab,
+# et leurs nodes du serveur. Le serveur reste installé : les labs suivants
+# en partent.
+- name: Retirer les agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Retirer l'agent et son node
+      ansible.builtin.include_tasks: ../../shared/agent-vierge.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
+- name: Retirer les nodes restants
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les nodes que le serveur connaît encore
+      ansible.builtin.include_tasks: ../../shared/nodes-retires.yml
