@@ -33,7 +33,7 @@ def message(en: str, fr: str) -> str:
 
         assert chemin.exists(), message(
             en="/etc/myapp is missing. Create it.",
-            fr="/etc/myapp est absent. Crée-le.",
+            fr="/etc/myapp est absent. Créez-le.",
         )
     """
     langue = os.environ.get("DSOXLAB_LANG", "en").lower()
@@ -62,7 +62,7 @@ def exiger_workdir(workdir: Path, lab_id: str) -> None:
     """
     if not workdir.is_dir():
         pytest.skip(
-            f"le lab {lab_id} n'a pas été démarré : joue `dsoxlab run {lab_id}`"
+            f"le lab {lab_id} n'a pas été démarré : jouez `dsoxlab run {lab_id}`"
         )
 
 
@@ -99,7 +99,7 @@ def lab_host(fqdn: str) -> Any:
         raise RuntimeError(
             message(
                 en=f"{fqdn} is not in the inventory ({sorted(hotes)}). Run `dsoxlab provision`.",
-                fr=f"{fqdn} n'est pas dans l'inventaire ({sorted(hotes)}). Joue `dsoxlab provision`.",
+                fr=f"{fqdn} n'est pas dans l'inventaire ({sorted(hotes)}). Jouez `dsoxlab provision`.",
             )
         )
     config = write_ssh_config(inventaire, depot)
@@ -128,7 +128,7 @@ def host(request: pytest.FixtureRequest) -> Any:
         pytest.fail(
             message(
                 en="This vm lab declares no target: add runtime.targets to its lab.yaml.",
-                fr="Ce lab vm ne déclare aucune cible : ajoute runtime.targets à son lab.yaml.",
+                fr="Ce lab vm ne déclare aucune cible : ajoutez runtime.targets à son lab.yaml.",
             )
         )
     return lab_host(cible)

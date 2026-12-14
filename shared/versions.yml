@@ -1,0 +1,19 @@
+---
+# La combinaison testée par ce catalogue. Une seule source : les tâches de
+# shared/ et les tests des labs lisent les mêmes valeurs.
+rudder_branche: "9.2"
+rudder_paquet: "9.2.2-debian13"
+rudder_suite_debian: trixie
+
+# Clé de signature du dépôt officiel (« Rudder Project (release key) »).
+# Relevée par `gpg --show-keys` sur la clé publiée par repository.rudder.io.
+rudder_cle_url: https://repository.rudder.io/apt/rudder_apt_key.gpg
+rudder_cle_fichier: /etc/apt/keyrings/rudder_apt_key.gpg
+rudder_cle_empreinte: 7C1698177904212DD58CB4D19322C330474A19E8
+
+# Le réseau des agents, tel que le challenge du premier lab le fait déclarer.
+rudder_reseau_agents: 10.10.150.0/24
+
+# Le compte d'administration que les labs suivants supposent présent.
+rudder_admin_compte: admin
+rudder_admin_mot_de_passe: Admin-Rudder-Lab

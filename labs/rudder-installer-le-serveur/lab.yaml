@@ -1,0 +1,66 @@
+id: rudder-installer-le-serveur
+title: "Install the Rudder server from the official repository"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  Starting from a blank Debian 13 machine, install the Rudder 9.2.2 server
+  from the official repository with a verified key and a pinned version,
+  check that its services and its HTTPS interface answer, create the
+  administrator account the installation does not create, and allow the
+  agents' network.
+skills:
+  - installation
+  - apt-repository
+  - user-accounts
+  - allowed-networks
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/
+lab_type: lab
+estimated_time: 45m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: depot-officiel
+    label: "rudder-server 9.2.2 comes from the official repository, whose key is verified"
+    tests:
+      - test_le_depot_officiel_est_declare_avec_sa_cle
+      - test_rudder_server_est_installe_dans_la_version_attendue
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/
+  - id: serveur-joignable
+    label: "The server services run and the interface and API answer on port 443"
+    tests:
+      - test_les_services_du_serveur_tournent
+      - test_l_interface_et_l_api_repondent_en_https
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/
+  - id: compte-administrateur
+    label: "The admin account exists and logs in"
+    tests:
+      - test_le_compte_admin_se_connecte
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/
+  - id: reseau-autorise
+    label: "The agents' network 10.10.150.0/24 is allowed, and applied by the server"
+    tests:
+      - test_le_reseau_des_agents_est_autorise
+      - test_le_serveur_applique_le_reseau_autorise
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/
+
+feedback: full
