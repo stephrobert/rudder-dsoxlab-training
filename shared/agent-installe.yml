@@ -1,0 +1,118 @@
+---
+# Un agent Rudder installé, rattaché au serveur, accepté et qui a déjà rendu
+# un rapport. Un agent présent mais inconnu du serveur (le serveur a été
+# réinstallé depuis) est remis à blanc puis réinstallé : ses clés ne
+# correspondent plus à rien.
+# Attend `rudder_serveur` (nom d'inventaire du serveur) et
+# `rudder_serveur_ip` (l'adresse que l'agent désigne).
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+
+- name: Lire l'identifiant du node déjà installé
+  ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
+  register: rudder_uuid_avant
+  changed_when: false
+  failed_when: false
+
+- name: Demander au serveur s'il a accepté ce node
+  when: rudder_uuid_avant.rc == 0
+  delegate_to: "{{ rudder_serveur }}"
+  ansible.builtin.command:
+    argv:
+      - curl
+      - -k
+      - -s
+      - -H
+      - "@/var/rudder/run/api-token-header"
+      - "https://localhost/rudder/api/latest/nodes/{{ rudder_uuid_avant.stdout | trim }}?include=minimal"
+  register: rudder_node_connu
+  changed_when: false
+  failed_when: false
+
+- name: Décider s'il faut (ré)installer l'agent
+  ansible.builtin.set_fact:
+    rudder_agent_a_faire: >-
+      {{ 'rudder-agent' not in ansible_facts.packages
+         or ansible_facts.packages['rudder-agent'][0].version != rudder_paquet
+         or rudder_uuid_avant.rc != 0
+         or not (rudder_node_connu.stdout | default('') is search('"status"\s*:\s*"accepted"')) }}
+
+- name: Installer et enregistrer l'agent
+  when: rudder_agent_a_faire | bool
+  block:
+    - name: Remettre la machine à blanc
+      ansible.builtin.include_tasks: agent-vierge.yml
+
+    - name: Déclarer le dépôt officiel
+      ansible.builtin.include_tasks: depot-rudder.yml
+
+    - name: Installer rudder-agent {{ rudder_paquet }}
+      ansible.builtin.apt:
+        name: "rudder-agent={{ rudder_paquet }}"
+        state: present
+
+    - name: Désigner le serveur
+      ansible.builtin.command:
+        argv: [rudder, agent, policy-server, "{{ rudder_serveur_ip }}"]
+      changed_when: true
+
+    - name: Envoyer l'inventaire
+      ansible.builtin.command: rudder agent inventory
+      changed_when: true
+
+    - name: Lire l'identifiant du node
+      ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
+      register: rudder_uuid
+      changed_when: false
+
+    - name: Attendre le node parmi les machines en attente
+      delegate_to: "{{ rudder_serveur }}"
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - https://localhost/rudder/api/latest/nodes/pending
+      register: rudder_en_attente
+      until: (rudder_uuid.stdout | trim) in rudder_en_attente.stdout
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Accepter le node
+      delegate_to: "{{ rudder_serveur }}"
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -X
+          - POST
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - -H
+          - "Content-Type: application/json"
+          - --data
+          - '{"status":"accepted"}'
+          - "https://localhost/rudder/api/latest/nodes/pending/{{ rudder_uuid.stdout | trim }}"
+      changed_when: true
+
+    - name: Oublier les échecs de mise à jour d'avant l'acceptation
+      ansible.builtin.command: rudder agent reset
+      changed_when: true
+
+    - name: Jouer un premier run complet
+      ansible.builtin.command: rudder agent run
+      register: rudder_premier_run
+      until: >-
+        rudder_premier_run.rc == 0
+        and 'Reports sent' in rudder_premier_run.stdout
+        and not (rudder_premier_run.stdout is search('\|\s+error\s'))
+      # Juste après l'acceptation, la mise à jour des politiques reste en
+      # erreur environ 5 minutes (relevé sur 9.2.2) : on attend jusqu'à 8.
+      retries: 48
+      delay: 10
+      changed_when: true

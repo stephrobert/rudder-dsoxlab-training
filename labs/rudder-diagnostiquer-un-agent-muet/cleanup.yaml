@@ -1,0 +1,39 @@
+---
+# Joué par `dsoxlab clean` : remet le parc en état de marche. Les agents
+# restent installés, mais tout agent que le serveur ne reconnaît plus est
+# réenregistré, et la liste des réseaux autorisés revient à celle du
+# catalogue.
+- name: Remettre le serveur en état
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Rétablir les réseaux autorisés du catalogue
+      ansible.builtin.include_tasks: ../../shared/reseaux-autorises.yml
+      vars:
+        rudder_reseaux: ["{{ rudder_reseau_agents }}"]
+
+- name: Remettre les agents en état
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Réactiver l'agent s'il a été désactivé
+      ansible.builtin.command: rudder agent enable
+      changed_when: true
+      failed_when: false
+
+    - name: Retirer l'agent et son node, pour un réenregistrement propre
+      ansible.builtin.include_tasks: ../../shared/agent-vierge.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
+    - name: Réenregistrer l'agent
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"

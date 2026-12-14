@@ -1,0 +1,14 @@
+title: "Dépanner un agent Rudder qui ne rend plus compte"
+description: |
+  Le parc est enregistré, mais web-01.lab ne remonte plus rien au serveur.
+  Suivez la chaîne de diagnostic : l'agent tourne-t-il, connaît-il son
+  serveur, le joint-il, est-il dans un réseau autorisé, est-il toujours
+  reconnu. Corrigez la cause, sur le serveur ou sur l'agent, sans toucher
+  au reste du parc.
+criteria:
+  - id: cause-corrigee
+    label: "Le serveur reconnaît de nouveau la clé actuelle de web-01.lab"
+  - id: agent-conforme
+    label: "Un run forcé de web-01.lab finit sans erreur, et le serveur reçoit son rapport"
+  - id: parc-intact
+    label: "web-02.lab et l'agent du serveur fonctionnent toujours"
