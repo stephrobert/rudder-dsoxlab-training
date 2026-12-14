@@ -16,6 +16,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -109,7 +110,14 @@ def _origines_de_la_version_installee(host) -> str:
     ["rudder-jetty", "rudder-slapd", "rudder-relayd", "rudder-cf-serverd", "apache2", "postgresql"],
 )
 def test_les_services_du_serveur_tournent(host, service):
+    # Chaque run de l'agent recharge rudder-cf-serverd : l'unité s'arrête,
+    # puis systemd la relance une dizaine de secondes plus tard. On laisse
+    # 30 s à un service en cours de relance ; un service arrêté le reste.
     unite = host.service(service)
+    for _ in range(10):
+        if unite.is_running:
+            break
+        time.sleep(3)
     assert unite.is_running and unite.is_enabled, message(
         en=f"{service} must run and start at boot: `systemctl status {service}` says why it does not.",
         fr=f"{service} doit tourner et démarrer au boot : `systemctl status {service}` dit pourquoi ce n'est pas le cas.",
