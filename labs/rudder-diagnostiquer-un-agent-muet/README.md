@@ -210,8 +210,18 @@ Reports sent.
 ```
 
 You saw this case in the previous lab, right after the acceptance: the
-agent remembers its recent failures for a few minutes. A command forgets
-them at once:
+agent remembers its recent failures for a few minutes. The cause is fixed,
+so waiting is enough. After about 5 minutes, a new run gets the policies:
+
+```text
+E| repaired      Common                    Update                                       Policy or configuration library were updated
+```
+
+`repaired`: the agent got its policies back. On the next run, the line
+goes back to `compliant`.
+
+If you do not want to wait, a command makes the agent forget these
+failures:
 
 ```bash
 sudo rudder agent reset
@@ -222,17 +232,10 @@ ok: Rudder agent policies were updated.
 ok: Rudder agent state has been reset.
 ```
 
-Start a run again. What does the `Update` line say?
-
-**Answer:**
-
-```text
-E| repaired      Common                    Update                                       Policy or configuration library were updated
-```
-
-`repaired`: the agent got its policies back. On the next run, it will go
-back to `compliant`. Remember this move: once the cause of a failure is
-fixed, `rudder agent reset` then a run save you the wait.
+A run started right after shows the same `repaired` line. `reset` repairs
+nothing: it clears the trace of the failures and downloads the policies
+again. If the cause is still there, the next run fails the same way. So
+fix first, then wait or run a `reset`.
 
 ## 🚧 Exercise 4: the machine leaves the allowed network
 
@@ -276,10 +279,12 @@ error.
 
 Put the network back: in **Allowed networks**, remove `10.10.150.12/32`,
 add `10.10.150.0/24` again, save, then apply on `rudder.lab` as before.
-On `web-02.lab`, which two moves save you the wait?
+On `web-02.lab`, how do you check right away that the machine is accepted
+again?
 
-**Answer:** `sudo rudder agent reset`, then a run. The `Update` line
-becomes `repaired`, and the run ends with `Reports sent.`.
+**Answer:** `sudo rudder agent reset`, then a run, as in exercise 3. The
+`Update` line becomes `repaired`, and the run ends with `Reports sent.`.
+Without `reset`, the same line shows up after a few minutes.
 
 ## 🔐 Exercise 5: what the server knows about the agent
 

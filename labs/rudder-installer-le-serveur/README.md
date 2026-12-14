@@ -41,7 +41,15 @@ sudo wget -O /etc/apt/keyrings/rudder_apt_key.gpg https://repository.rudder.io/a
 
 `-O` sets the destination file. The output ends with `saved [2303/2303]`.
 
-Now display the key without importing it anywhere:
+Reading this key takes the `gpg` command. A minimal Debian does not have
+it:
+
+```text
+bash: gpg: command not found
+```
+
+Install with `apt` the `gnupg` package, which provides it. Then display the
+key without importing it anywhere:
 
 ```bash
 gpg --show-keys /etc/apt/keyrings/rudder_apt_key.gpg
