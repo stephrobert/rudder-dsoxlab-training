@@ -284,7 +284,8 @@ again?
 
 **Answer:** `sudo rudder agent reset`, then a run, as in exercise 3. The
 `Update` line becomes `repaired`, and the run ends with `Reports sent.`.
-Without `reset`, the same line shows up after a few minutes.
+Without `reset`, the `Update` line stays in error for about 4 minutes,
+then goes straight to `compliant`.
 
 ## 🔐 Exercise 5: what the server knows about the agent
 
