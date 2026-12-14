@@ -1,0 +1,67 @@
+id: rudder-enregistrer-un-agent
+title: "Enroll a Rudder agent and read its first run"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  The Rudder server is ready, web-01.lab has no agent yet. Install the agent
+  from the official repository, point it to its server, send its inventory,
+  accept the node as a trust decision, and get a first report back. The
+  other machine of the fleet must not be enrolled by mistake.
+skills:
+  - agent-installation
+  - inventory
+  - node-acceptance
+  - agent-run
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+lab_type: lab
+estimated_time: 40m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: agent-officiel
+    label: "web-01.lab runs rudder-agent 9.2.2 from the official repository"
+    tests:
+      - test_l_agent_vient_du_depot_officiel
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+  - id: bon-serveur
+    label: "The agent of web-01.lab points to rudder.lab"
+    tests:
+      - test_l_agent_designe_le_serveur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+  - id: node-accepte
+    label: "The server has accepted web-01.lab, and has received a report sent after the start of the lab"
+    tests:
+      - test_le_node_est_accepte
+      - test_un_rapport_est_arrive_depuis_le_debut_du_lab
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+  - id: parc-intact
+    label: "Only web-01.lab was enrolled, and the server's own agent is still accepted and reporting"
+    tests:
+      - test_seul_web_01_a_ete_enregistre
+      - test_l_agent_du_serveur_rend_toujours_compte
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+
+feedback: full

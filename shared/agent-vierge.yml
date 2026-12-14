@@ -1,0 +1,48 @@
+---
+# Ramène la machine courante à une machine sans agent Rudder, et retire son
+# node du serveur s'il le connaît encore. Sans effet si l'agent est absent.
+# Attend `rudder_serveur` : le nom d'inventaire du serveur.
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+
+- name: Retirer l'agent et son node
+  when: "'rudder-agent' in ansible_facts.packages"
+  block:
+    - name: Lire l'identifiant du node
+      ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
+      register: rudder_uuid_agent
+      changed_when: false
+      failed_when: false
+
+    - name: Supprimer le node sur le serveur
+      when: rudder_uuid_agent.rc == 0 and rudder_uuid_agent.stdout | length > 0
+      delegate_to: "{{ rudder_serveur }}"
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -X
+          - DELETE
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - "https://localhost/rudder/api/latest/nodes/{{ rudder_uuid_agent.stdout | trim }}"
+      changed_when: true
+      failed_when: false
+
+    - name: Purger rudder-agent
+      ansible.builtin.apt:
+        name: rudder-agent
+        state: absent
+        purge: true
+
+- name: Effacer les données et le dépôt de l'agent
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /var/rudder
+    - /opt/rudder
+    - /var/backups/rudder
+    - /etc/apt/sources.list.d/rudder.list
+    - "{{ rudder_cle_fichier }}"

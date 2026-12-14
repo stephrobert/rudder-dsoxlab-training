@@ -1,0 +1,56 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le serveur est prêt (l'état que le lab précédent fait obtenir), les deux
+# agents sont des machines sans Rudder, et le serveur ne connaît aucun autre
+# node que le sien. L'heure de départ est notée sur le serveur : le test du
+# premier rapport la compare à la date du dernier run de web-01.lab.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Remettre les agents à blanc
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Retirer l'agent et son node
+      ansible.builtin.include_tasks: ../../shared/agent-vierge.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
+- name: Finir la préparation sur le serveur
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les nodes que le serveur connaît encore
+      ansible.builtin.include_tasks: ../../shared/nodes-retires.yml
+
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Lire l'heure de départ du lab
+      ansible.builtin.command: date -u +%Y-%m-%dT%H:%M:%SZ
+      register: rudder_debut_lab
+      changed_when: false
+
+    - name: Créer le répertoire des repères du lab
+      ansible.builtin.file:
+        path: /var/lib/rudder-lab
+        state: directory
+        mode: "0755"
+
+    - name: Noter l'heure de départ du lab
+      ansible.builtin.copy:
+        dest: /var/lib/rudder-lab/debut-lab
+        content: "{{ rudder_debut_lab.stdout }}\n"
+        mode: "0644"

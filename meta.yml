@@ -46,6 +46,7 @@ sections:
     description: Install the server, enroll agents, configure and audit a fleet.
     labs:
       - rudder-installer-le-serveur
+      - rudder-enregistrer-un-agent
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.

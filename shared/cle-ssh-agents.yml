@@ -1,0 +1,46 @@
+---
+# Donne au compte de la session (sur le serveur) une clé SSH acceptée par
+# les agents : l'apprenant passe de rudder.lab à web-01.lab par
+# `ssh web-01.lab`, sans quitter sa session.
+# À jouer sur le serveur. Attend `rudder_agents` (noms d'inventaire).
+# Les chemins sont absolus : le module command ne développe pas `~`.
+- name: Situer le compte de session
+  ansible.builtin.set_fact:
+    rudder_compte_session: "{{ ansible_user | default('ansible') }}"
+
+- name: Créer la clé du compte de session
+  become: true
+  become_user: "{{ rudder_compte_session }}"
+  ansible.builtin.command:
+    argv:
+      - ssh-keygen
+      - -q
+      - -t
+      - ed25519
+      - -N
+      - ""
+      - -f
+      - "/home/{{ rudder_compte_session }}/.ssh/id_ed25519"
+    creates: "/home/{{ rudder_compte_session }}/.ssh/id_ed25519"
+
+- name: Accepter la clé des machines du lab à la première connexion
+  ansible.builtin.copy:
+    dest: "/home/{{ rudder_compte_session }}/.ssh/config"
+    owner: "{{ rudder_compte_session }}"
+    group: "{{ rudder_compte_session }}"
+    mode: "0600"
+    content: |
+      Host *.lab
+          StrictHostKeyChecking accept-new
+
+- name: Lire la clé publique
+  ansible.builtin.command: "cat /home/{{ rudder_compte_session }}/.ssh/id_ed25519.pub"
+  register: rudder_cle_publique
+  changed_when: false
+
+- name: Autoriser cette clé sur les agents
+  delegate_to: "{{ item }}"
+  ansible.builtin.lineinfile:
+    path: "/home/{{ rudder_compte_session }}/.ssh/authorized_keys"
+    line: "{{ rudder_cle_publique.stdout }}"
+  loop: "{{ rudder_agents }}"

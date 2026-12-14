@@ -1,0 +1,59 @@
+---
+# Un serveur Rudder prêt : version épinglée depuis le dépôt officiel, compte
+# d'administration, réseau des agents autorisé et appliqué. C'est l'état que
+# le challenge du premier lab fait obtenir. Ne réinstalle rien quand la bonne
+# version est déjà là.
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+
+- name: Installer le serveur
+  when: >-
+    'rudder-server' not in ansible_facts.packages
+    or ansible_facts.packages['rudder-server'][0].version != rudder_paquet
+  block:
+    - name: Déclarer le dépôt officiel
+      ansible.builtin.include_tasks: depot-rudder.yml
+
+    - name: Installer rudder-server {{ rudder_paquet }}
+      ansible.builtin.apt:
+        name: "rudder-server={{ rudder_paquet }}"
+        state: present
+
+- name: Attendre que l'interface réponde
+  ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/
+  register: rudder_ui
+  until: rudder_ui.stdout == "200"
+  retries: 60
+  delay: 5
+  changed_when: false
+
+- name: Lire la liste des comptes
+  ansible.builtin.command: cat /opt/rudder/etc/rudder-users.xml
+  register: rudder_comptes
+  changed_when: false
+
+- name: Créer le compte {{ rudder_admin_compte }}
+  ansible.builtin.command:
+    argv:
+      - rudder
+      - server
+      - create-user
+      - -u
+      - "{{ rudder_admin_compte }}"
+      - -p
+      - "{{ rudder_admin_mot_de_passe }}"
+  when: ('name="' ~ rudder_admin_compte ~ '"') not in rudder_comptes.stdout
+  changed_when: true
+
+- name: Attendre l'interface après le redémarrage de rudder-jetty
+  ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/
+  register: rudder_ui
+  until: rudder_ui.stdout == "200"
+  retries: 60
+  delay: 5
+  changed_when: false
+
+- name: Autoriser le réseau des agents
+  ansible.builtin.include_tasks: reseaux-autorises.yml
+  vars:
+    rudder_reseaux: ["{{ rudder_reseau_agents }}"]
