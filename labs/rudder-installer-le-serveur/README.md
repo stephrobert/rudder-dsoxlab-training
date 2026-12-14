@@ -267,12 +267,12 @@ The Rudder documentation gives the flows to open in a firewall:
 | Agent | server | 5309/tcp | fetch its policies (Linux agents) |
 | Server | agent | 5309/tcp | optional: trigger a remote run |
 
-**Question:** the documentation says that the agent to server flow on 5309 is
-not used in "HTTPS-only" mode. Through which port does the agent fetch its
-policies then?
+**Question:** Rudder also has an "HTTPS-only" mode, where agents no longer
+use 5309. Through which port does the agent fetch its policies then?
 
-**Answer:** through 443, like the rest. In HTTPS-only mode, the server's 5309
-no longer needs to be open to the agents. Apache's port 80 appears in no flow
+**Answer:** through 443, like the rest. This mode is not on by default, and
+this lab does not turn it on: here, Linux agents fetch their policies on 5309,
+which must therefore stay open to them. Apache's port 80 appears in no flow
 of the table.
 
 Last check, does the interface answer? `curl` queries the home page. `-k`

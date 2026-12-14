@@ -150,8 +150,21 @@ which line says that the server does not know it yet?
 machine only when it receives its inventory.
 
 The warning about `rudder-cf-execd` is not a failure. This service starts
-the agent every 5 minutes, and it starts on its own once the agent has
-received its policies. You will see it in exercise 6.
+the agent every 5 minutes. It is already enabled, just not started yet: the
+`systemctl enable` command the warning suggests would change nothing. What
+starts it is a cron job installed with the agent:
+
+```bash
+cat /etc/cron.d/rudder-agent
+```
+
+```text
+0,5,10,15,20,25,30,35,40,45,50,55 * * * * root /opt/rudder/bin/rudder agent check -q >> /var/log/rudder/agent-check/check.log 2>&1
+```
+
+Every 5 minutes, `rudder agent check` checks the agent. As long as the
+agent does not know its server, it does nothing. After that, it starts
+`rudder-cf-execd` if it is not running. You will check it in exercise 6.
 
 ## 🧭 Exercise 3: designate the server and send the inventory
 
@@ -327,7 +340,8 @@ systemctl is-active rudder-cf-execd
 active
 ```
 
-The agent now starts every 5 minutes, without you.
+The cron job seen in exercise 2 started it. The agent now starts every 5
+minutes, without you.
 
 In the interface, open **Node management**, then **Nodes**, and click on
 `web-02.lab`. On the node page, the **Agent run log received** line gives

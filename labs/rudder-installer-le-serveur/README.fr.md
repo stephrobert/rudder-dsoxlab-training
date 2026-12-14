@@ -277,12 +277,12 @@ La documentation de Rudder donne les flux à ouvrir dans un pare-feu :
 | Agent | serveur | 5309/tcp | récupérer ses règles (agents Linux) |
 | Serveur | agent | 5309/tcp | facultatif : déclencher un run à distance |
 
-**Question :** la documentation précise que le flux agent vers serveur sur
-5309 n'est pas utilisé en mode « HTTPS seul ». Par où l'agent récupère-t-il
-alors ses règles ?
+**Question :** Rudder connaît aussi un mode « HTTPS seul », où les agents
+n'utilisent plus le 5309. Par où l'agent récupère-t-il alors ses règles ?
 
-**Réponse :** par le 443, comme le reste. En mode HTTPS seul, le 5309 du
-serveur n'a plus besoin d'être ouvert aux agents. Le port 80 d'Apache,
+**Réponse :** par le 443, comme le reste. Ce mode n'est pas actif par
+défaut, et ce lab ne l'active pas : ici, les agents Linux récupèrent leurs
+règles sur le 5309, qui doit donc leur rester ouvert. Le port 80 d'Apache,
 lui, n'apparaît dans aucun flux du tableau.
 
 Dernière vérification, l'interface répond-elle ? `curl` interroge la page

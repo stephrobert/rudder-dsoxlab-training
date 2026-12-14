@@ -153,8 +153,21 @@ ligne dit que le serveur ne le connaît pas encore ?
 machine qu'en recevant son inventaire.
 
 L'avertissement sur `rudder-cf-execd` n'est pas une panne. Ce service lance
-l'agent toutes les 5 minutes, et il démarre de lui-même quand l'agent a reçu
-ses politiques. Vous le verrez à l'exercice 6.
+l'agent toutes les 5 minutes. Il est déjà activé, mais pas encore démarré :
+la commande `systemctl enable` que propose l'avertissement ne changerait
+rien. Ce qui le démarre, c'est une tâche cron installée avec l'agent :
+
+```bash
+cat /etc/cron.d/rudder-agent
+```
+
+```text
+0,5,10,15,20,25,30,35,40,45,50,55 * * * * root /opt/rudder/bin/rudder agent check -q >> /var/log/rudder/agent-check/check.log 2>&1
+```
+
+Toutes les 5 minutes, `rudder agent check` contrôle l'agent. Tant que
+l'agent ne connaît pas son serveur, il ne fait rien. Ensuite, il démarre
+`rudder-cf-execd` s'il ne tourne pas. Vous le vérifierez à l'exercice 6.
 
 ## 🧭 Exercice 3 : désigner le serveur et envoyer l'inventaire
 
@@ -330,7 +343,8 @@ systemctl is-active rudder-cf-execd
 active
 ```
 
-L'agent est maintenant lancé toutes les 5 minutes, sans vous.
+La tâche cron vue à l'exercice 2 l'a démarré. L'agent est maintenant lancé
+toutes les 5 minutes, sans vous.
 
 Dans l'interface, ouvrez **Node management**, puis **Nodes**, et cliquez
 sur `web-02.lab`. Sur la page du node, la ligne **Agent run log received**
