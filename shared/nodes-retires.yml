@@ -15,6 +15,11 @@
       - "@/var/rudder/run/api-token-header"
       - "https://localhost/rudder/api/latest/nodes?include=minimal"
   register: rudder_nodes_acceptes
+  # Vu échouer une fois (curl -f, code non nul) sur un serveur fraîchement
+  # réinstallé, alors que l'API venait de répondre : on réessaie.
+  until: rudder_nodes_acceptes.rc == 0
+  retries: 30
+  delay: 10
   changed_when: false
 
 - name: Lister les nodes en attente
@@ -28,6 +33,11 @@
       - "@/var/rudder/run/api-token-header"
       - "https://localhost/rudder/api/latest/nodes/pending?include=minimal"
   register: rudder_nodes_en_attente
+  # Vu échouer une fois (curl -f, code non nul) sur un serveur fraîchement
+  # réinstallé, alors que l'API venait de répondre : on réessaie.
+  until: rudder_nodes_en_attente.rc == 0
+  retries: 30
+  delay: 10
   changed_when: false
 
 - name: Supprimer les nodes acceptés autres que le serveur
