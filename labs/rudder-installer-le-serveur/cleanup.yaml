@@ -1,0 +1,61 @@
+---
+# Joué par `dsoxlab clean` : retire ce que le cours a ajouté, le compte
+# `formation` et le réseau 192.168.50.0/24. Le serveur reste installé : le
+# setup du lab le purge à chaque nouveau départ.
+- name: Nettoyer le lab rudder-installer-le-serveur
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Chercher le fichier des comptes
+      ansible.builtin.stat:
+        path: /opt/rudder/etc/webapp/rudder-users.xml
+      register: rudder_fichier_comptes
+
+    - name: Retirer ce que le cours a ajouté
+      when: rudder_fichier_comptes.stat.exists
+      block:
+        - name: Retirer le compte du cours
+          ansible.builtin.lineinfile:
+            path: /opt/rudder/etc/webapp/rudder-users.xml
+            regexp: '<user\s+name="formation"'
+            state: absent
+          register: rudder_compte_retire
+
+        # Rudder ne relit ce fichier qu'au démarrage de rudder-jetty.
+        - name: Faire relire les comptes
+          ansible.builtin.command: systemctl restart rudder-jetty
+          when: rudder_compte_retire.changed
+          changed_when: true
+
+        - name: Attendre l'interface
+          ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/
+          register: rudder_ui
+          until: rudder_ui.stdout == "200"
+          retries: 60
+          delay: 5
+          changed_when: false
+          failed_when: false
+
+        - name: Lire les réseaux autorisés
+          ansible.builtin.command:
+            argv:
+              - curl
+              - -k
+              - -s
+              - -H
+              - "@/var/rudder/run/api-token-header"
+              - https://localhost/rudder/api/latest/settings/allowed_networks
+          register: rudder_reseaux_lus
+          changed_when: false
+          failed_when: false
+
+        - name: Retirer le réseau du cours
+          vars:
+            rudder_liste: >-
+              {{ ((rudder_reseaux_lus.stdout | from_json).data.allowed_networks | selectattr('id', 'equalto', 'root') | first).allowed_networks }}
+            rudder_reseaux: "{{ rudder_liste | reject('equalto', '192.168.50.0/24') | list }}"
+            rudder_reseau_retire: 192.168.50.0/24
+          when:
+            - rudder_reseaux_lus.rc == 0
+            - rudder_reseaux_lus.stdout is search('192\.168\.50\.0/24')
+          ansible.builtin.include_tasks: ../../shared/reseaux-autorises.yml

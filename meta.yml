@@ -44,7 +44,8 @@ sections:
   - id: r1
     title: "Rudder: the basics"
     description: Install the server, enroll agents, configure and audit a fleet.
-    labs: []
+    labs:
+      - rudder-installer-le-serveur
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.

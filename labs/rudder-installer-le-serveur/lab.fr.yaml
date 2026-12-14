@@ -1,0 +1,16 @@
+title: "Installer le serveur Rudder depuis le dépôt officiel"
+description: |
+  Sur une machine Debian 13 vierge, installez le serveur Rudder 9.2.2 depuis
+  le dépôt officiel, clé vérifiée et version épinglée. Vérifiez que ses
+  services et son interface HTTPS répondent, créez le compte
+  d'administration que l'installation ne crée pas, et autorisez le réseau des
+  agents.
+criteria:
+  - id: depot-officiel
+    label: "rudder-server 9.2.2 vient du dépôt officiel, dont la clé est vérifiée"
+  - id: serveur-joignable
+    label: "Les services du serveur tournent, l'interface et l'API répondent en 443"
+  - id: compte-administrateur
+    label: "Le compte admin existe et se connecte"
+  - id: reseau-autorise
+    label: "Le réseau des agents 10.10.150.0/24 est autorisé, et appliqué par le serveur"

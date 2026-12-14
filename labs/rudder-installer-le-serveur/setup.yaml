@@ -1,0 +1,13 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session : le lab part d'un serveur
+# vierge. Si un lab précédent a installé Rudder sur rudder.lab, tout est
+# purgé : paquets, base, données et dépôt.
+- name: Préparer le lab rudder-installer-le-serveur
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Ramener rudder.lab à un serveur vierge
+      ansible.builtin.include_tasks: ../../shared/serveur-vierge.yml

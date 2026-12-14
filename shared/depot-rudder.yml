@@ -1,0 +1,34 @@
+---
+# Déclare le dépôt officiel de Rudder, clé vérifiée, sur la machine courante.
+# Attend les variables de shared/versions.yml.
+- name: Télécharger la clé de signature du dépôt Rudder
+  ansible.builtin.get_url:
+    url: "{{ rudder_cle_url }}"
+    dest: "{{ rudder_cle_fichier }}"
+    mode: "0644"
+
+- name: Lire l'empreinte de la clé téléchargée
+  ansible.builtin.command:
+    argv: [gpg, --show-keys, --with-colons, "{{ rudder_cle_fichier }}"]
+  register: rudder_cle_lue
+  changed_when: false
+
+- name: Refuser une clé qui n'est pas celle du projet Rudder
+  ansible.builtin.assert:
+    that:
+      - ("fpr:::::::::" ~ rudder_cle_empreinte ~ ":") in rudder_cle_lue.stdout
+    fail_msg: >-
+      La clé servie par {{ rudder_cle_url }} n'a pas l'empreinte attendue
+      {{ rudder_cle_empreinte }}.
+
+- name: Déclarer le dépôt Rudder {{ rudder_branche }}
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/rudder.list
+    mode: "0644"
+    content: >
+      deb [arch=amd64 signed-by={{ rudder_cle_fichier }}]
+      http://repository.rudder.io/apt/{{ rudder_branche }}/ {{ rudder_suite_debian }} main
+
+- name: Relire les index des paquets
+  ansible.builtin.apt:
+    update_cache: true

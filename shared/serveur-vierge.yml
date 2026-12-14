@@ -1,0 +1,86 @@
+---
+# Ramène la machine à un serveur vierge : aucun paquet Rudder, ni base, ni
+# dépôt. Sans effet sur une machine qui n'a jamais reçu Rudder.
+#
+# L'ordre vient de la mesure. Le script `postrm purge` de rudder-relay relance
+# apache2, puis supprime le groupe `rudder` : il échoue si apache2 est déjà
+# parti, ou si le compte `rudder-webapp` (laissé par rudder-server) a encore
+# ce groupe pour groupe principal. On retire donc ce compte avant la purge du
+# relay, apache2 encore en place.
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+
+- name: Purger Rudder et ses dépendances
+  when: >-
+    'rudder-server' in ansible_facts.packages
+    or 'rudder-relay' in ansible_facts.packages
+    or 'rudder-agent' in ansible_facts.packages
+  block:
+    - name: Arrêter le serveur Rudder
+      ansible.builtin.command: systemctl stop rudder-server rudder-jetty
+      changed_when: true
+      failed_when: false
+
+    - name: Purger rudder-server
+      ansible.builtin.apt:
+        name: rudder-server
+        state: absent
+        purge: true
+
+    - name: Retirer le compte rudder-webapp avant la purge du relay
+      ansible.builtin.command: userdel rudder-webapp
+      register: rudder_userdel
+      changed_when: rudder_userdel.rc == 0
+      failed_when: rudder_userdel.rc not in [0, 6]
+
+    - name: Purger rudder-relay, apache2 encore présent
+      ansible.builtin.apt:
+        name: rudder-relay
+        state: absent
+        purge: true
+
+    - name: Purger rudder-agent
+      ansible.builtin.apt:
+        name: rudder-agent
+        state: absent
+        purge: true
+
+    - name: Purger Apache et PostgreSQL
+      ansible.builtin.apt:
+        name:
+          - apache2
+          - postgresql-17
+          - postgresql-client-17
+          - postgresql-common
+          - postgresql-client-common
+          - postgresql-common-dev
+        state: absent
+        purge: true
+        autoremove: true
+
+- name: Effacer les données et le dépôt Rudder
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /var/rudder
+    - /opt/rudder
+    - /etc/postgresql
+    - /var/lib/postgresql
+    - /var/log/rudder
+    - /etc/apt/sources.list.d/rudder.list
+    - "{{ rudder_cle_fichier }}"
+
+- name: Retirer les groupes laissés par les purges
+  ansible.builtin.command: "groupdel {{ item }}"
+  loop:
+    - rudder
+    - rudder-policy-reader
+    - rudder-slapd
+  register: rudder_groupdel
+  changed_when: rudder_groupdel.rc == 0
+  failed_when: rudder_groupdel.rc not in [0, 6]
+
+- name: Relire les index des paquets sans le dépôt Rudder
+  ansible.builtin.apt:
+    update_cache: true

@@ -1,0 +1,50 @@
+---
+# Pose la liste des réseaux autorisés du serveur (`rudder_reseaux`), puis la
+# fait appliquer par un run de l'agent du serveur : sans ce run, Apache et
+# cf-serverd gardent l'ancienne liste jusqu'au run planifié suivant.
+- name: Écrire le corps de la requête
+  ansible.builtin.copy:
+    dest: /root/.rudder-reseaux.json
+    mode: "0600"
+    content: "{{ {'allowed_networks': rudder_reseaux} | to_json }}"
+
+- name: Poser les réseaux autorisés par l'API
+  ansible.builtin.command:
+    argv:
+      - curl
+      - -k
+      - -s
+      - -f
+      - -X
+      - POST
+      - -H
+      - "@/var/rudder/run/api-token-header"
+      - -H
+      - "Content-Type: application/json"
+      - --data
+      - "@/root/.rudder-reseaux.json"
+      - https://localhost/rudder/api/latest/settings/allowed_networks/root
+  register: rudder_reseaux_api
+  changed_when: true
+
+- name: Effacer le corps de la requête
+  ansible.builtin.file:
+    path: /root/.rudder-reseaux.json
+    state: absent
+
+# La génération des règles qui suit l'appel à l'API est asynchrone : un run
+# lancé trop tôt applique encore l'ancienne liste. On relance donc le run
+# jusqu'à ce que le fichier d'Apache dise la nouvelle.
+- name: Appliquer la liste par un run de l'agent du serveur
+  ansible.builtin.shell: >-
+    rudder agent run > /dev/null && cat /opt/rudder/etc/rudder-networks-24.conf
+  register: rudder_run_serveur
+  until: >-
+    rudder_run_serveur.rc == 0
+    and (rudder_reseaux | map('regex_replace', '^', 'Require ip ')
+         | reject('in', rudder_run_serveur.stdout_lines) | list | length == 0)
+    and (rudder_reseau_retire is not defined
+         or ('Require ip ' ~ rudder_reseau_retire) not in rudder_run_serveur.stdout_lines)
+  retries: 12
+  delay: 10
+  changed_when: true
