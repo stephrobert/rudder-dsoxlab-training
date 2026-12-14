@@ -334,6 +334,95 @@ Vous avez maintenant les cinq maillons et l'endroit où lire chacun. Le
 message d'erreur du run donne souvent la piste : relisez l'encadré qui
 s'affiche quand la ligne `Update` échoue. Il liste les causes possibles.
 
+## 🔑 Exercice 6 : l'agent change de clé
+
+Une machine réinstallée, ou restaurée sans ses clés, garde son nom et son
+UUID, mais son agent crée une nouvelle clé. Le serveur, lui, attend
+toujours l'ancienne. Provoquez ce cas sur `web-02.lab`.
+
+Supprimez la clé privée de l'agent, le fichier
+`/var/rudder/cfengine-community/ppkeys/localhost.priv`, puis lancez :
+
+```bash
+sudo rudder agent check
+```
+
+La commande prend une à deux minutes : elle crée une nouvelle clé, puis un
+certificat. Le début de sa sortie :
+
+```text
+INFO: Rudder key pair is missing, creating it... Done
+INFO: Rudder certificate is missing or incorrect, creating one... Done
+```
+
+Si elle répond `rudder agent check is already running`, la tâche cron fait
+la même vérification au même moment. Attendez une minute et relancez.
+
+**Prédiction :** comparez la ligne `Cert. fingerprint` de
+`sudo rudder agent info` à l'empreinte notée à l'exercice 5. Puis lancez un
+run. La ligne `Update` va-t-elle échouer ? Et la sortie se termine-t-elle
+par `Reports sent.` ?
+
+**Réponse :** l'empreinte a changé. Le run échoue sur `Update`, et
+l'encadré cite en premier la bonne cause (l'UUID de votre machine sera
+différent) :
+
+```text
+   error: Can't stat file '/var/rudder/share/afe3fb9b-ad6d-496d-b1c0-f0c5b4c7b4ae/rules/cfengine-community/rudder-promises-generated' on '10.10.150.11' in files.copy_from promise, it may be missing or access may not be authorized
+...
+* rudder-agent could not get an updated configuration from the policy server.   *
+* This can be caused by:                                                        *
+*   * an agent key that has been changed                                        *
+...
+E| error         Common                    Update                                       Cannot update configuration policy
+...
+Reports sent.
+```
+
+`Reports sent.` est bien là. L'agent envoie son rapport, mais avec une clé
+que le serveur ne reconnaît pas. Comme au lab précédent, cette ligne dit
+que le rapport est parti, pas qu'il est accepté.
+
+Dans l'interface, rouvrez la page de `web-02.lab`, bloc
+**Security information**. L'empreinte affichée est toujours l'ancienne, et
+le statut `Locked`. Cliquez sur **Reset security token**. La fenêtre
+explique ce qui va se passer :
+
+```text
+The server will automatically trust the next incoming inventory. The token with which it is signed will become the new security token for this node, and subsequent inventories, reports and policies will need to be signed with the same token.
+```
+
+Confirmez avec **Reset security token**. Le statut passe à `Unlocked`, et le
+bouton disparaît.
+
+**Question :** d'après ce texte, que doit faire `web-02.lab` pour que le
+serveur prenne sa nouvelle clé ?
+
+**Réponse :** envoyer un inventaire. Sur `web-02.lab` :
+
+```bash
+sudo rudder agent inventory
+```
+
+```text
+E| compliant     Inventory                 Inventory                                    The inventory has been successfully sent
+```
+
+Lancez un run tout de suite. La ligne `Update` est encore en erreur : le
+serveur met quelques minutes à traiter l'inventaire. Relancez un run toutes
+les minutes. Au bout de 2 à 4 minutes, elle devient :
+
+```text
+E| compliant     Common                    Update                                       Policy and configuration library are already up to date. No action required.
+```
+
+`rudder agent reset` ne raccourcit pas cette attente. Le serveur n'a pas
+encore pris la nouvelle clé : le run qui suit le `reset` reste en erreur, et
+n'envoie même pas son rapport.
+
+Rouvrez la page du node. Le statut est revenu à `Locked`, et l'empreinte
+est maintenant celle de `sudo rudder agent info`.
+
 ## 🧹 Nettoyage
 
 Le challenge vérifie que `web-02.lab` fonctionne toujours. Avant de le
