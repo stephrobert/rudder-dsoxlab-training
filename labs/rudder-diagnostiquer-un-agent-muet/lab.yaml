@@ -1,0 +1,62 @@
+id: rudder-diagnostiquer-un-agent-muet
+title: "Troubleshoot a Rudder agent that no longer reports"
+level: r1
+section: r1
+difficulty: intermediate
+description: |
+  The fleet is enrolled, but web-01.lab no longer reports to the server.
+  Walk the diagnostic chain: is the agent running, does it know its server,
+  can it reach it, is it in an allowed network, is it still recognized.
+  Fix the cause, on the server or on the agent, without touching the rest
+  of the fleet.
+skills:
+  - agent-troubleshooting
+  - agent-run
+  - security-token
+  - allowed-networks
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+lab_type: lab
+estimated_time: 45m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: cause-corrigee
+    label: "The server recognizes the current key of web-01.lab again"
+    tests:
+      - test_le_serveur_reconnait_la_cle_de_web_01
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+  - id: agent-conforme
+    label: "A forced run of web-01.lab ends without error, and the server receives its report"
+    tests:
+      - test_un_run_force_de_web_01_passe_sans_erreur
+      - test_le_serveur_a_recu_le_rapport_de_ce_run
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+  - id: parc-intact
+    label: "web-02.lab and the server's own agent still work"
+    tests:
+      - test_web_02_fonctionne_toujours
+      - test_l_agent_du_serveur_rend_toujours_compte
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+
+feedback: full

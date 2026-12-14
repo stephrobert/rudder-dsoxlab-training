@@ -1,0 +1,77 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab enregistrés
+# et acceptés. Puis la panne du challenge est posée sur web-01.lab : sa clé
+# et son certificat sont régénérés. L'agent garde son identifiant, mais le
+# serveur ne reconnaît plus sa signature.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Finir la préparation sur le serveur
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Lire l'heure de départ du lab
+      ansible.builtin.command: date -u +%Y-%m-%dT%H:%M:%SZ
+      register: rudder_debut_lab
+      changed_when: false
+
+    - name: Créer le répertoire des repères du lab
+      ansible.builtin.file:
+        path: /var/lib/rudder-lab
+        state: directory
+        mode: "0755"
+
+    - name: Noter l'heure de départ du lab
+      ansible.builtin.copy:
+        dest: /var/lib/rudder-lab/debut-lab
+        content: "{{ rudder_debut_lab.stdout }}\n"
+        mode: "0644"
+
+- name: Poser la panne du challenge
+  hosts: lab_agent
+  become: true
+  tasks:
+    - name: Effacer la clé et le certificat de l'agent
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/rudder/cfengine-community/ppkeys/localhost.priv
+        - /var/rudder/cfengine-community/ppkeys/localhost.pub
+        - /opt/rudder/etc/ssl/agent.cert
+
+    - name: Laisser l'agent régénérer sa clé
+      ansible.builtin.command: rudder agent check
+      changed_when: true
+
+    - name: Vérifier que la clé a été régénérée
+      ansible.builtin.stat:
+        path: /opt/rudder/etc/ssl/agent.cert
+      register: rudder_nouveau_certificat
+      failed_when: not rudder_nouveau_certificat.stat.exists
