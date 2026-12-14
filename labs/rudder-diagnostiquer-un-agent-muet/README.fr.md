@@ -288,8 +288,8 @@ la machine est de nouveau acceptée ?
 
 **Réponse :** `sudo rudder agent reset`, puis un run, comme à l'exercice
 3. La ligne `Update` passe à `repaired`, et le run se termine par
-`Reports sent.`. Sans `reset`, la même ligne apparaît au bout de quelques
-minutes.
+`Reports sent.`. Sans `reset`, la ligne `Update` reste en erreur environ 4
+minutes, puis passe directement à `compliant`.
 
 ## 🔐 Exercice 5 : ce que le serveur sait de l'agent
 
