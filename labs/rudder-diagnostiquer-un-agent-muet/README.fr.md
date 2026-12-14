@@ -212,8 +212,19 @@ Reports sent.
 ```
 
 Vous avez vu ce cas au lab précédent, juste après l'acceptation : l'agent
-garde quelques minutes la trace de ses échecs récents. Il y a une commande
-pour les oublier tout de suite :
+garde quelques minutes la trace de ses échecs récents. La cause est
+corrigée, il suffit d'attendre. Après 5 minutes environ, un nouveau run
+récupère les politiques :
+
+```text
+E| repaired      Common                    Update                                       Policy or configuration library were updated
+```
+
+`repaired` : l'agent a récupéré ses politiques. Au run suivant, la ligne
+revient à `compliant`.
+
+Si vous ne voulez pas attendre, une commande fait oublier ces échecs à
+l'agent :
 
 ```bash
 sudo rudder agent reset
@@ -224,17 +235,10 @@ ok: Rudder agent policies were updated.
 ok: Rudder agent state has been reset.
 ```
 
-Relancez un run. Que dit la ligne `Update` ?
-
-**Réponse :**
-
-```text
-E| repaired      Common                    Update                                       Policy or configuration library were updated
-```
-
-`repaired` : l'agent a récupéré ses politiques. Au run suivant, elle
-reviendra à `compliant`. Retenez ce geste : après avoir corrigé la cause
-d'une panne, `rudder agent reset` puis un run évitent d'attendre.
+Un run lancé juste après affiche la même ligne `repaired`. `reset` ne
+répare rien : il efface la trace des échecs et retélécharge les
+politiques. Si la cause est toujours là, le run suivant échoue de la même
+façon. Corrigez donc d'abord, puis attendez ou faites un `reset`.
 
 ## 🚧 Exercice 4 : la machine sort du réseau autorisé
 
@@ -279,11 +283,13 @@ sans erreur.
 
 Remettez le réseau : dans **Allowed networks**, retirez `10.10.150.12/32`,
 remettez `10.10.150.0/24`, enregistrez, puis appliquez sur `rudder.lab`
-comme tout à l'heure. Sur `web-02.lab`, quels sont les deux gestes qui
-évitent d'attendre ?
+comme tout à l'heure. Sur `web-02.lab`, comment vérifier tout de suite que
+la machine est de nouveau acceptée ?
 
-**Réponse :** `sudo rudder agent reset`, puis un run. La ligne `Update`
-passe à `repaired`, et le run se termine par `Reports sent.`.
+**Réponse :** `sudo rudder agent reset`, puis un run, comme à l'exercice
+3. La ligne `Update` passe à `repaired`, et le run se termine par
+`Reports sent.`. Sans `reset`, la même ligne apparaît au bout de quelques
+minutes.
 
 ## 🔐 Exercice 5 : ce que le serveur sait de l'agent
 

@@ -49,17 +49,33 @@ package?
 
 **Answer:** download the key into `/etc/apt/keyrings/` and compare its
 fingerprint, write the repository line in `/etc/apt/sources.list.d/`, then
-read the indexes again with `apt update`. On `web-02.lab`:
+read the indexes again with `apt update`.
 
-```bash
-sudo wget -O /etc/apt/keyrings/rudder_apt_key.gpg https://repository.rudder.io/apt/rudder_apt_key.gpg
-gpg --show-keys /etc/apt/keyrings/rudder_apt_key.gpg
-echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rudder_apt_key.gpg] http://repository.rudder.io/apt/9.2/ trixie main" | sudo tee /etc/apt/sources.list.d/rudder.list
-sudo apt update
+Type these commands yourself on `web-02.lab`. Nothing changes from the
+previous lab: same key, same repository address, same Debian. `web-02.lab`
+is a minimal Debian, as `rudder.lab` was: install `gnupg` first to get the
+`gpg` command.
+
+Check your work at each step:
+
+- the fingerprint read by `gpg` is the same as in the previous lab:
+  `7C16 9817 7904 212D D58C B4D1 9322 C330 474A 19E8`;
+- `apt update` reads the new repository. Its output contains these two
+  lines (the leading numbers may differ):
+
+```text
+Get:5 http://repository.rudder.io/apt/9.2 trixie InRelease [10.7 kB]
+Get:6 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages [2081 B]
 ```
 
-The fingerprint must be the same as in the previous lab:
-`7C16 9817 7904 212D D58C B4D1 9322 C330 474A 19E8`.
+These two lines can be missing without `apt update` failing: it ends
+normally and skips the repository. Then look for a `W:` warning that
+mentions `repository.rudder.io`. Two common typos:
+
+- `Failed to parse keyring "…" … No such file or directory`: the path after
+  `signed-by=` does not match the downloaded file;
+- `Missing key 7C1698177904212DD58CB4D19322C330474A19E8`: the line has no
+  `signed-by=`, so `apt` does not know which key to use.
 
 The agent package is called `rudder-agent`. Before installing it, ask
 `apt` which version it offers, and where it comes from. Which command?
@@ -313,10 +329,14 @@ Execution time: 0.82s
 Reports sent.
 ```
 
-Which line proves that the server received something this time?
+Compare the last line with the one from the run before the acceptance.
+What changed?
 
-**Answer:** `Reports sent.`, the last one. Before the acceptance, the
-agent wrote `skipping reporting` instead.
+**Answer:** the agent wrote `skipping reporting`, it now writes
+`Reports sent.`. The report left. This line does not say the server
+received it: the agent also writes it when the server no longer recognises its key, as you will see in the next lab.
+Reception shows on the server side, you will see it at the end of this
+exercise.
 
 The `error` line on `Update` is expected right after an acceptance. The
 agent keeps, for a few minutes, the trace of its update failures from
@@ -345,7 +365,8 @@ minutes, without you.
 
 In the interface, open **Node management**, then **Nodes**, and click on
 `web-02.lab`. On the node page, the **Agent run log received** line gives
-the time of the last report received.
+the time of the last report received. This is the line that proves the
+reports arrive: it must match the time of your last run.
 
 ## 🗑️ Exercise 7: uninstalling the agent does not remove the machine
 

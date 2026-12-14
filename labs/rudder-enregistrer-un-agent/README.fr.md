@@ -50,17 +50,34 @@ paquet Rudder ?
 
 **Réponse :** télécharger la clé dans `/etc/apt/keyrings/` et comparer son
 empreinte, écrire la ligne du dépôt dans `/etc/apt/sources.list.d/`, puis
-relire les index avec `apt update`. Sur `web-02.lab` :
+relire les index avec `apt update`.
 
-```bash
-sudo wget -O /etc/apt/keyrings/rudder_apt_key.gpg https://repository.rudder.io/apt/rudder_apt_key.gpg
-gpg --show-keys /etc/apt/keyrings/rudder_apt_key.gpg
-echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rudder_apt_key.gpg] http://repository.rudder.io/apt/9.2/ trixie main" | sudo tee /etc/apt/sources.list.d/rudder.list
-sudo apt update
+Tapez ces commandes vous-même sur `web-02.lab`. Rien ne change par rapport
+au lab précédent : même clé, même adresse de dépôt, même Debian. `web-02.lab`
+est une Debian minimale, comme l'était `rudder.lab` : installez d'abord
+`gnupg` pour avoir la commande `gpg`.
+
+Vérifiez votre travail à chaque étape :
+
+- l'empreinte lue par `gpg` est la même qu'au lab précédent :
+  `7C16 9817 7904 212D D58C B4D1 9322 C330 474A 19E8` ;
+- `apt update` lit le nouveau dépôt. Sa sortie contient ces deux lignes
+  (les numéros en tête peuvent varier) :
+
+```text
+Get:5 http://repository.rudder.io/apt/9.2 trixie InRelease [10.7 kB]
+Get:6 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages [2081 B]
 ```
 
-L'empreinte doit être la même qu'au lab précédent :
-`7C16 9817 7904 212D D58C B4D1 9322 C330 474A 19E8`.
+Ces deux lignes peuvent manquer sans que `apt update` échoue : il se
+termine normalement et ignore le dépôt. Cherchez alors un avertissement
+`W:` qui mentionne `repository.rudder.io`. Deux erreurs de frappe
+fréquentes :
+
+- `Failed to parse keyring "…" … No such file or directory` : le chemin
+  après `signed-by=` ne correspond pas au fichier téléchargé ;
+- `Missing key 7C1698177904212DD58CB4D19322C330474A19E8` : la ligne n'a
+  pas de `signed-by=`, `apt` ne sait pas quelle clé utiliser.
 
 Le paquet de l'agent s'appelle `rudder-agent`. Avant de l'installer,
 demandez à `apt` quelle version il propose, et d'où elle vient. Quelle
@@ -316,10 +333,13 @@ Execution time: 0.82s
 Reports sent.
 ```
 
-Quelle ligne prouve que le serveur a reçu quelque chose cette fois ?
+Comparez la dernière ligne à celle du run d'avant l'acceptation. Qu'est-ce
+qui a changé ?
 
-**Réponse :** `Reports sent.`, la dernière. Avant l'acceptation, l'agent
-écrivait `skipping reporting` à la place.
+**Réponse :** l'agent écrivait `skipping reporting`, il écrit maintenant
+`Reports sent.`. Le rapport est parti. Cette ligne ne dit pas que le serveur
+l'a reçu : l'agent l'écrit aussi quand le serveur ne reconnaît plus sa clé, vous le verrez au lab suivant. La
+réception se lit côté serveur, vous la verrez à la fin de l'exercice.
 
 La ligne `error` sur `Update` est attendue juste après une acceptation.
 L'agent garde quelques minutes la trace de ses échecs de mise à jour
@@ -348,7 +368,8 @@ toutes les 5 minutes, sans vous.
 
 Dans l'interface, ouvrez **Node management**, puis **Nodes**, et cliquez
 sur `web-02.lab`. Sur la page du node, la ligne **Agent run log received**
-donne l'heure du dernier rapport reçu.
+donne l'heure du dernier rapport reçu. C'est elle qui prouve que les
+rapports arrivent : elle doit correspondre à l'heure de votre dernier run.
 
 ## 🗑️ Exercice 7 : désinstaller l'agent ne retire pas la machine
 
