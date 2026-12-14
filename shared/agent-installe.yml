@@ -81,8 +81,13 @@
       delay: 5
       changed_when: false
 
+    # Un node à la fois : chaque acceptation réécrit le paramètre
+    # node_accept_duplicated_hostname dans l'annuaire du serveur, et deux
+    # acceptations simultanées font échouer l'une d'elles (« Error when saving
+    # parameter entry in repository », HTTP 500 rendu en rc 22 par curl -f).
     - name: Accepter le node
       delegate_to: "{{ rudder_serveur }}"
+      throttle: 1
       ansible.builtin.command:
         argv:
           - curl
