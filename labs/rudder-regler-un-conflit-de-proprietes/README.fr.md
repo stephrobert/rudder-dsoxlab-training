@@ -61,8 +61,8 @@ la corrigerez à l'exercice 2).
 echo '{"???": "???"}'
 ```
 
-L'agent ne lance que les fichiers exécutables. Donnez-lui ce droit, puis
-lancez le script vous-même pour lire ce qu'il affiche :
+Le script doit être exécutable. Donnez-lui ce droit, puis lancez-le
+vous-même pour lire ce qu'il affiche :
 
 ```bash
 sudo chmod +x /var/rudder/hooks.d/salle
