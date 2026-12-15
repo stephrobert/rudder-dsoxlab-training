@@ -1,0 +1,71 @@
+id: rudder-cibler-par-groupe
+title: "Target the right machines: dynamic groups and node properties"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  Two agents run the same system, and a rule must reach only one of them.
+  Create a static group, then dynamic groups, check their members before
+  using them, and tell two identical machines apart with a node property.
+  Then aim a directive that already exists at a single machine.
+skills:
+  - groups
+  - dynamic-groups
+  - node-properties
+  - rules
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+lab_type: lab
+estimated_time: 45m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: groupe-dynamique
+    label: "The dynamic group Caches has a criterion on the usage property"
+    tests:
+      - test_un_groupe_dynamique_porte_sur_la_propriete
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: membres
+    label: "The group Caches contains web-02.lab and no other machine"
+    tests:
+      - test_le_groupe_contient_exactement_la_cible
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: propriete
+    label: "The property usage=cache is on web-02.lab, not on web-01.lab"
+    tests:
+      - test_la_propriete_est_sur_la_bonne_machine
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: effet-cible
+    label: "A rule on the group installed memcached on web-02.lab"
+    tests:
+      - test_memcached_tourne_sur_la_cible
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: pas-ailleurs
+    label: "memcached is on web-02.lab and on no other machine"
+    tests:
+      - test_memcached_est_absent_des_autres_machines
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+
+feedback: full

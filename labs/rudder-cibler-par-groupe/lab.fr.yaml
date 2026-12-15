@@ -1,0 +1,18 @@
+title: "Cibler les bonnes machines : groupes dynamiques et propriétés"
+description: |
+  Deux agents ont le même système, et une règle ne doit toucher que l'un des
+  deux. Créez un groupe statique, puis des groupes dynamiques, vérifiez leurs
+  membres avant de vous en servir, et distinguez deux machines identiques par
+  une propriété. Dirigez ensuite une directive déjà prête vers une seule
+  machine.
+criteria:
+  - id: groupe-dynamique
+    label: "Le groupe dynamique Caches a un critère sur la propriété usage"
+  - id: membres
+    label: "Le groupe Caches contient web-02.lab et aucune autre machine"
+  - id: propriete
+    label: "La propriété usage=cache est sur web-02.lab, pas sur web-01.lab"
+  - id: effet-cible
+    label: "Une règle visant le groupe a installé memcached sur web-02.lab"
+  - id: pas-ailleurs
+    label: "memcached est sur web-02.lab et sur aucune autre machine"

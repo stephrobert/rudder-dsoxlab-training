@@ -1,0 +1,73 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab enregistrés,
+# acceptés et reconnus. Aucun groupe, aucune propriété ni aucune règle de
+# l'utilisateur, sauf « Global configuration for all nodes » que Rudder crée à
+# l'installation, laissée vide. Une directive memcached existe, dans aucune
+# règle, et le paquet est absent des trois machines.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Vider les règles et les groupes, et ouvrir l'accès aux agents
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+- name: Retirer le paquet du challenge
+  hosts: lab_target:lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Purger les paquets et vérifier qu'aucune règle ne les remet
+      ansible.builtin.include_tasks: ../../shared/paquets-retires.yml
+      vars:
+        rudder_paquets_retires: [memcached]
+
+# La directive vient en dernier : tant qu'aucune règle ne la porte, elle n'a
+# d'effet nulle part, et l'apprenant n'a plus que le ciblage à faire.
+- name: Fournir la directive du challenge
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Créer la directive memcached, dans aucune règle
+      ansible.builtin.script: ../../shared/directive-paquet.py memcached
+      args:
+        executable: python3
+      changed_when: true
