@@ -29,7 +29,7 @@ has `sudo` rights on the three machines.
 2. A **dynamic** group named `Baie B12`, whose criterion uses this property. It
    contains `web-01.lab`, and no other machine.
 3. A **dynamic** group named `Paiement Nord`, which refers to the groups
-   `Datacenter Nord` and `Equipe paiement`.
+   `Equipe paiement` and `Datacenter Nord`.
 4. `web-01.lab` belongs to the payment team and must send its logs there: the
    machine inherits the property `log_server` with the value
    `logs-paiement.lab`.

@@ -161,10 +161,13 @@ previous lab: object **Properties**, attribute **Name=Value**, comparator
 
 Each one must contain `web-02.lab`. Save them.
 
-On the `Green room` group, open the **Properties** tab and add the property
-`proxy`, with the value `proxy-room.lab`. Then look at the **Properties** tab
-of the machine `web-02.lab`: `proxy` is there, with the **inherited** label.
-The machine inherits it.
+On the `Green room` group, open the **Properties** tab. In the **Add a new
+property** line, type the name `proxy` and the value `proxy-room.lab`, then
+click the green **+** button. The property is saved at once: the **Save**
+button of the group is not needed here.
+
+Then look at the **Properties** tab of the machine `web-02.lab`: `proxy` is
+there, with the **inherited** label. The machine inherits it.
 
 **Prediction:** you will also give `proxy` to the `Floor 2` group, with the
 value `proxy-floor.lab`. Which of the two values will the machine keep? Add the
@@ -188,7 +191,8 @@ CAUSE: Several faulty groups are not in a proper inheritance relation, faulty gr
 FIX: Define a new parent group for all these faulty groups and then manually define the order in which the overrides should be applied
 ```
 
-So Rudder keeps neither value: it refuses to choose.
+So Rudder refuses to choose. The table still shows one of the two values, but
+do not trust it: as long as the red triangle is there, Rudder does not use it.
 
 **Question:** as long as this conflict lasts, what happens to a new rule that
 targets `web-02.lab`?
