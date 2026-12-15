@@ -10,11 +10,17 @@
 # (60 minutes par défaut, propriété rudder.packages.installed_cache_expire).
 # Sans lui, un lab rejoué dans l'heure croirait encore le paquet présent et ne
 # le réinstallerait pas.
+#
+# Deux runs après ce reset, et pas un : sur le serveur, le premier rejoue les
+# politiques initiales et vide la liste des réseaux autorisés d'Apache. Les
+# agents reçoivent alors un 403 à l'envoi de leurs rapports, jusqu'au run
+# suivant du serveur, qui remet la liste.
 - name: Purger les paquets du lab, puis vérifier qu'un run ne les remet pas
   ansible.builtin.shell: |
     set -o pipefail
     DEBIAN_FRONTEND=noninteractive apt-get purge -y -q {{ rudder_paquets_retires | join(' ') }} > /dev/null
     rudder agent reset > /dev/null
+    rudder agent run > /dev/null || true
     rudder agent run > /dev/null || true
     dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' {{ rudder_paquets_retires | join(' ') }} 2>/dev/null | grep '^ii' || true
   args:
