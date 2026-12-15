@@ -39,9 +39,9 @@ before running the tests.
 
 ## How you will know it works
 
-The tests compare the key of `web-01.lab` with the one the server expects.
-Then they force a run on `web-01.lab` and on `web-02.lab`, and ask the
-server API for the date of the last report received.
+The tests check that the cause is fixed on `web-01.lab`. Then they force a
+run on `web-01.lab` and on `web-02.lab`, and ask the server API for the date
+of the last report received.
 
 ```bash
 dsoxlab check rudder-diagnostiquer-un-agent-muet

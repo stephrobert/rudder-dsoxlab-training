@@ -407,17 +407,28 @@ sudo rudder agent inventory
 E| compliant     Inventory                 Inventory                                    The inventory has been successfully sent
 ```
 
-Lancez un run tout de suite. La ligne `Update` est encore en erreur : le
-serveur met quelques minutes à traiter l'inventaire. Relancez un run toutes
-les minutes. Au bout de 2 à 4 minutes, elle devient :
+Lancez un run tout de suite. La ligne `Update` est encore en erreur.
+Relancez un run une minute plus tard. Il affiche, avant le tableau :
+
+```text
+ok: Rudder agent policies were updated.
+```
+
+Le serveur a donc pris la nouvelle clé. La ligne `Update` reste pourtant en
+erreur quelques minutes de plus. Relancez un run toutes les minutes. Au bout
+de 2 à 4 minutes, elle devient `compliant` ou `repaired` :
 
 ```text
 E| compliant     Common                    Update                                       Policy and configuration library are already up to date. No action required.
 ```
 
-`rudder agent reset` ne raccourcit pas cette attente. Le serveur n'a pas
-encore pris la nouvelle clé : le run qui suit le `reset` reste en erreur, et
-n'envoie même pas son rapport.
+```text
+E| repaired      Common                    Update                                       Policy or configuration library were updated
+```
+
+Lancé juste après l'inventaire, `rudder agent reset` ne raccourcit pas
+l'attente : le run qui suit reste en erreur, et n'envoie même pas son
+rapport.
 
 Rouvrez la page du node. Le statut est revenu à `Locked`, et l'empreinte
 est maintenant celle de `sudo rudder agent info`.
