@@ -1,0 +1,49 @@
+---
+# Retire d'un agent les scripts qui ajoutent des propriétés à son inventaire
+# (/var/rudder/hooks.d, vide après l'installation), puis attend que le serveur
+# ait oublié ces propriétés : ni l'interface ni l'API ne savent les supprimer,
+# seul l'inventaire suivant les efface.
+# À jouer sur un agent accepté. `rudder_serveur` : le FQDN du serveur.
+- name: Lister les scripts d'inventaire
+  ansible.builtin.find:
+    paths: /var/rudder/hooks.d/
+    file_type: any
+    hidden: true
+  register: rudder_crochets
+
+- name: Retirer les scripts d'inventaire
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ rudder_crochets.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Lire l'identifiant de l'agent
+  ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
+  register: rudder_crochets_uuid
+  changed_when: false
+
+- name: Envoyer un inventaire sans ces propriétés
+  ansible.builtin.command: rudder agent inventory
+  changed_when: rudder_crochets.files | length > 0
+
+- name: Attendre que le serveur ait oublié ces propriétés
+  ansible.builtin.command:
+    argv:
+      - curl
+      - -k
+      - -s
+      - -f
+      - -H
+      - "@/var/rudder/run/api-token-header"
+      - "https://localhost/rudder/api/latest/nodes/{{ rudder_crochets_uuid.stdout | trim }}?include=properties"
+  delegate_to: "{{ rudder_serveur }}"
+  register: rudder_crochets_node
+  until: >-
+    rudder_crochets_node.rc == 0 and
+    (rudder_crochets_node.stdout | from_json).data.nodes[0].properties
+    | selectattr('provider', 'defined') | selectattr('provider', 'equalto', 'inventory') | list | length == 0
+  retries: 30
+  delay: 5
+  changed_when: false

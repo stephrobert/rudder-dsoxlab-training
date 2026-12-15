@@ -1,0 +1,71 @@
+id: rudder-regler-un-conflit-de-proprietes
+title: "Find out why a rule does not arrive: properties, inventory and groups"
+level: r1
+section: r1
+difficulty: intermediate
+description: |
+  A rule reaches one machine and not the other, yet the agent reports no
+  error. Let a machine declare its own properties in its inventory, repair an
+  inventory that no longer leaves, then find and settle a disagreement between
+  two groups.
+skills:
+  - node-properties
+  - inventory-hooks
+  - group-hierarchy
+  - troubleshooting
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+lab_type: lab
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: baie-inventaire
+    label: "The rack property of web-01.lab comes from its inventory, with the value B12"
+    tests:
+      - test_la_baie_vient_de_l_inventaire
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: groupe-baie
+    label: "The dynamic group Baie B12 uses the rack property and contains web-01.lab only"
+    tests:
+      - test_le_groupe_de_la_baie_contient_la_bonne_machine
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: sous-groupe
+    label: "The dynamic group Paiement Nord refers to both original groups"
+    tests:
+      - test_le_sous_groupe_reference_les_deux_groupes
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: valeur-heritee
+    label: "web-01.lab inherits logs-paiement.lab, and the two original groups are unchanged"
+    tests:
+      - test_la_valeur_heritee_est_celle_du_paiement
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: regle-appliquee
+    label: "The rule Journaux du datacenter reaches web-01.lab and installs rsyslog"
+    tests:
+      - test_la_regle_est_appliquee_sur_la_cible
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+
+feedback: full
