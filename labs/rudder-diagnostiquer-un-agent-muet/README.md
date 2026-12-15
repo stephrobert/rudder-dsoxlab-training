@@ -406,7 +406,7 @@ ok: Rudder agent policies were updated.
 ```
 
 So the server has taken the new key. Yet the `Update` line stays in error
-for a few more minutes. Start a run every minute. After 2 to 4 minutes, it
+for a few more minutes. Start a run every minute. After 2 to 5 minutes, it
 becomes `compliant` or `repaired`:
 
 ```text

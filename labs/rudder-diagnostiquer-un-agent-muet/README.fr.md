@@ -416,7 +416,7 @@ ok: Rudder agent policies were updated.
 
 Le serveur a donc pris la nouvelle clé. La ligne `Update` reste pourtant en
 erreur quelques minutes de plus. Relancez un run toutes les minutes. Au bout
-de 2 à 4 minutes, elle devient `compliant` ou `repaired` :
+de 2 à 5 minutes, elle devient `compliant` ou `repaired` :
 
 ```text
 E| compliant     Common                    Update                                       Policy and configuration library are already up to date. No action required.
