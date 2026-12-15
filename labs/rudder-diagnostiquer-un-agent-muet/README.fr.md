@@ -10,9 +10,8 @@ remonter la chaîne qui relie un agent à son serveur, un maillon à la fois :
 4. est-il dans un réseau autorisé ?
 5. le serveur le reconnaît-il encore ?
 
-Le cours provoque trois pannes sur `web-02.lab`, puis les répare. Le
-challenge vous demandera de dépanner `web-01.lab`, seul, sur une panne que
-le cours ne provoque pas.
+Le cours provoque quatre pannes sur `web-02.lab`, puis les répare. Le
+challenge vous demandera de dépanner `web-01.lab`, seul.
 
 Page associée : [Les agents Rudder](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/).
 
