@@ -59,8 +59,8 @@ exercise 2).
 echo '{"???": "???"}'
 ```
 
-The agent only runs executable files. Give it that permission, then run the
-script yourself to read what it prints:
+The script must be executable. Give it that permission, then run it yourself
+to read what it prints:
 
 ```bash
 sudo chmod +x /var/rudder/hooks.d/room
