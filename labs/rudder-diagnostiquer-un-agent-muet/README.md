@@ -10,9 +10,8 @@ chain that links an agent to its server, one link at a time:
 4. is it in an allowed network?
 5. does the server still recognize it?
 
-The course causes three failures on `web-02.lab`, then repairs them. The
-challenge will ask you to troubleshoot `web-01.lab`, alone, on a failure
-the course does not cause.
+The course causes four failures on `web-02.lab`, then repairs them. The
+challenge will ask you to troubleshoot `web-01.lab`, alone.
 
 Related page: [Rudder agents](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/).
 
