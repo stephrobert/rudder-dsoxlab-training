@@ -1,0 +1,37 @@
+---
+# Retire d'une machine les comptes (`rudder_comptes_retires`) et les groupes
+# Unix (`rudder_groupes_unix_retires`) qu'un lab fait créer par Rudder, avec
+# les dossiers personnels, et vérifie qu'un run de l'agent ne les remet pas.
+# À jouer APRÈS shared/regles-vierges.py : tant que les politiques sans la
+# règle ne sont pas arrivées sur l'agent, un run recréerait le compte. On
+# retire donc, on met à jour, on fait un run, et on recommence jusqu'à ce que
+# le run les laisse absents.
+- name: Retirer les comptes du lab, puis vérifier qu'un run ne les remet pas
+  ansible.builtin.shell: |
+    for compte in {{ rudder_comptes_retires | join(' ') }}; do
+      if getent passwd "$compte" > /dev/null; then
+        pkill -KILL -u "$compte" || true
+        sleep 1
+        userdel "$compte"
+      fi
+    done
+    for groupe in {{ rudder_groupes_unix_retires | join(' ') }}; do
+      if getent group "$groupe" > /dev/null; then groupdel "$groupe"; fi
+    done
+    rudder agent update > /dev/null || true
+    rudder agent run > /dev/null || true
+    getent passwd {{ rudder_comptes_retires | join(' ') }} || true
+    getent group {{ rudder_groupes_unix_retires | join(' ') }} || true
+  args:
+    executable: /bin/bash
+  register: rudder_comptes_restants
+  until: rudder_comptes_restants.stdout | trim == ''
+  retries: 12
+  delay: 10
+  changed_when: true
+
+- name: Retirer les dossiers personnels laissés par ces comptes
+  ansible.builtin.file:
+    path: "/home/{{ item }}"
+    state: absent
+  loop: "{{ rudder_comptes_retires }}"
