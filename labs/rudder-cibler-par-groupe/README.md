@@ -31,7 +31,7 @@ the agents `web-01.lab` and `web-02.lab`.
 The list of directives already contains `memcached`. It is there for the
 challenge: leave it as it is.
 
-## 📌 Exercise 1: create a static group
+## 🔎 Exercise 1: create a dynamic group
 
 Open **Node management**, then **Groups**, and click **Create**. In the
 window, fill in:
@@ -39,37 +39,17 @@ window, fill in:
 | Field | Value |
 |---|---|
 | Item to create | Group |
-| Group type | Static |
-| Name | `Static test` |
+| Group type | Dynamic |
+| Name | `Debian test` |
 
 Confirm with **Create**. The group opens, empty. Now tell it which machines to
-take:
+take, here those that run Debian:
 
 1. open the **Criteria** tab;
 2. click the **+** button: a line appears;
-3. choose **Node summary**, then **Hostname**, then **=**;
-4. type `web-01.lab` in the last field;
-5. click **Search**.
-
-The table at the bottom shows the machine it found:
-
-```text
-Showing 1 to 1 of 1 entry
-```
-
-Click **Save**, then confirm.
-
-**Question:** the **Save** button stayed grey until a certain moment. Which
-one?
-
-**Answer:** until **Search**. Rudder makes you run the search before you can
-save. Take the opportunity to read the list of machines every time.
-
-## 🔎 Exercise 2: create a dynamic group
-
-Create a second group, named `Debian test`, of type **Dynamic**. Its criterion
-must keep the machines that run Debian: in **Node summary**, find the
-attribute that holds the name of the system.
+3. choose **Node summary**, then find the attribute that holds the name of the
+   system, and keep **=**;
+4. choose Debian in the last field.
 
 **Prediction:** the three machines of the fleet run Debian. How many machines
 will the group contain? Click **Search**.
@@ -78,14 +58,15 @@ will the group contain? Click **Search**.
 **Operating System Name**, and the value **Linux - Debian**. The server
 `rudder.lab` meets the criterion, but a new group leaves it out.
 
-Save the group.
+Click **Save**, then confirm. This button stays grey until you click
+**Search**: read the list of machines every time.
 
 **Question:** can this criterion be used to aim at `web-01.lab` alone?
 
 **Answer:** no. Both agents run the same system: any criterion on Debian
 takes both.
 
-## 🖥️ Exercise 3: bring the server in, then take it out
+## 🖥️ Exercise 2: bring the server in, then take it out
 
 The group `Debian test` must now contain `rudder.lab` as well. Do not change
 the criterion: it is correct. In the **Criteria** tab, find the setting that
@@ -101,13 +82,12 @@ Showing 1 to 3 of 3 entries
 Untick it, click **Search** again, and check that you are back to two machines
 before saving.
 
-**Question:** why does Rudder leave the server out by default?
+**Question:** what does this setting protect you from?
 
-**Answer:** a rule meant for the agents can disturb the server, for example by
-installing a service that takes a port already in use. So it is up to you to
-put it in.
+**Answer:** an SSH or firewall rule meant for the agents does not touch the
+server. To apply it there too, you have to tick the box yourself.
 
-## 🏷️ Exercise 4: set a property on a machine
+## 🏷️ Exercise 3: set a property on a machine
 
 `web-01.lab` sits in a network zone open to the Internet, a DMZ. Nothing in
 the description of the machine tells Rudder so. You will write it down with a
@@ -125,7 +105,7 @@ A property is set on the machine, not on the group. Find the page of
 green **+** button. The property appears in the table: it is already saved,
 there is no **Save** button.
 
-## 🎯 Exercise 5: create a group from the property
+## 🎯 Exercise 4: create a group from the property
 
 Create a **dynamic** group named `DMZ zone`. Its criterion starts like this,
 complete the last field yourself:
@@ -147,52 +127,93 @@ Save the group.
 Inconsistency: When looking for 'key=value', the '=' is mandatory. The left part is a key name, and the right part is the string to look for.
 ```
 
-Not every mistake is reported like this, as the next exercise shows.
+Not every mistake is reported like this, as exercise 6 shows.
 
-## 🚨 Exercise 6: find out why a group stays empty
+## 📌 Exercise 5: compare a static group and a dynamic group
 
-Create a **dynamic** group named `Zone test`. Copy this criterion exactly:
+Create a group named `DMZ list`, of type **Static** this time. Give it the
+same criterion as `DMZ zone`, click **Search**, then save.
 
-| Object | Attribute | Comparator | Value |
-|---|---|---|---|
-| Properties | Name=Value | = | `zone = DMZ` |
+You now have two groups that contain the same machine, `web-01.lab`:
 
-Click **Search**:
+| Group | Type | Criterion |
+|---|---|---|
+| `DMZ zone` | Dynamic | `zone=dmz` |
+| `DMZ list` | Static | `zone=dmz` |
+
+`web-02.lab` joins the DMZ in turn. Set the `zone` property, with the value
+`dmz`, on this machine. Do not touch the groups.
+
+**Prediction:** how many machines does each group contain now? Write down your
+two answers, then open the groups again, **Criteria** tab.
+
+**Answer:** `DMZ zone` contains two, `DMZ list` only one. The static group
+keeps the list it saved, even if its criterion would give another answer
+today.
+
+**Question:** what must you do to bring `web-02.lab` into `DMZ list` as well?
+Try it.
+
+**Answer:** click **Search** again, then save. You will have to do it again
+each time the fleet changes.
+
+## 🚨 Exercise 6: find out why a group targets the wrong machine
+
+Here is the request: "`web-02.lab` keeps the backups. It alone must be in the
+`Backups` group." A colleague took care of it. Repeat exactly what they did:
+
+1. they set the property `backup`, with the value `yes`, on `web-01.lab`;
+2. they created the **dynamic** group `Backups`, with the criterion
+   **Properties**, **Name=Value**, **=**, `backup=yes`, and saved it.
+
+When they clicked **Search**, they saw this:
 
 ```text
-Showing 0 to 0 of 0 entries
+Showing 1 to 1 of 1 entry
 ```
 
-No error message, and **Save** is active: you could save this empty group and
-use it in a rule. Yet `web-01.lab` does have its `zone` property.
+One machine expected, one machine found, no error message: they closed the
+page.
 
-**What is wrong?** Compare the criterion with the property, character by
-character. Fix one thing at a time, and click **Search** again after each try.
+**What is wrong?** Find the mistake, then say what needs fixing: the
+criterion, or something else?
 
-**Answer:** there are two mistakes. Rudder looks for exactly what you type:
+**Answer:** the number is right, but not the machine: the table shows
+`web-01.lab`. The criterion is correct. The property is set on the wrong
+machine.
 
-- the spaces around the `=` count. With `zone=DMZ`, the group is still empty;
-- capital letters count too. With `zone=dmz`, it contains `web-01.lab`.
+Repair it without opening the group: on the page of `web-01.lab`,
+**Properties** tab, move the mouse over the `backup` line, click the red
+cross, then confirm. Then set the property on `web-02.lab`.
 
-**Question:** suppose a rule targeted this empty group. What would you have
-seen on the agents?
+**Prediction:** do you have to save the `Backups` group again? Open it to
+check.
 
-**Answer:** nothing at all, neither an effect nor an error. When a rule does
-nothing, look at the members of its group first.
+**Answer:** no. It is dynamic: it already contains `web-02.lab`, and nothing
+else.
+
+**Question:** suppose a rule targeted this group before the repair. Would
+Rudder have warned you?
+
+**Answer:** no. The rule would have applied to `web-01.lab`, with no error.
+Rudder does not know which machine you wanted: always read the names in the
+table, not only how many there are.
 
 ## 🧹 Clean-up
 
-Start with the property. On the page of `web-01.lab`, **Properties** tab, move
-the mouse over the `zone` line, click the red cross, then confirm.
+First remove the properties you set: `zone` on `web-01.lab` and on
+`web-02.lab`, and `backup` on `web-02.lab`.
 
-**Prediction:** you have not touched the group `DMZ zone`. What does it
-contain now? Open it again.
+**Prediction:** you have not touched the groups. What do `DMZ zone` and
+`DMZ list` contain now? Open them again.
 
-**Answer:** no machine any more. Rudder itself knows the properties set in the
+**Answer:** `DMZ zone` is empty. Rudder itself knows the properties set in the
 interface: it updates the group at once, without waiting for the agent.
+`DMZ list` still contains the machines from the last time you saved it, even
+though none of them carries the property any more.
 
-Then delete the groups you created: `Static test`, `Debian test`, `DMZ zone`,
-and `Zone test` if you saved it.
+Then delete the groups you created: `Debian test`, `DMZ zone`, `DMZ list` and
+`Backups`.
 For each one, open the **Actions** menu, then **Delete**, and confirm.
 In the list, only the groups of the **System groups** folder must remain.
 

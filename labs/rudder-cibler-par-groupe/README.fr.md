@@ -34,7 +34,7 @@ et les agents `web-01.lab` et `web-02.lab`.
 La liste des directives contient déjà `memcached`. Elle sert au challenge :
 laissez-la telle quelle.
 
-## 📌 Exercice 1 : créer un groupe statique
+## 🔎 Exercice 1 : créer un groupe dynamique
 
 Ouvrez **Node management**, puis **Groups**, et cliquez sur **Create**. Dans
 la fenêtre, remplissez :
@@ -42,38 +42,17 @@ la fenêtre, remplissez :
 | Champ | Valeur |
 |---|---|
 | Item to create | Group |
-| Group type | Static |
-| Name | `Test statique` |
+| Group type | Dynamic |
+| Name | `Test Debian` |
 
 Validez avec **Create**. Le groupe s'ouvre, vide. Il faut maintenant lui dire
-quelles machines prendre :
+quelles machines prendre, ici celles dont le système est Debian :
 
 1. ouvrez l'onglet **Criteria** ;
 2. cliquez sur le bouton **+** : une ligne apparaît ;
-3. choisissez **Node summary**, puis **Hostname**, puis **=** ;
-4. écrivez `web-01.lab` dans le dernier champ ;
-5. cliquez sur **Search**.
-
-Le tableau du bas affiche la machine trouvée :
-
-```text
-Showing 1 to 1 of 1 entry
-```
-
-Cliquez sur **Save**, puis confirmez.
-
-**Question :** le bouton **Save** est resté gris jusqu'à un certain moment.
-Lequel ?
-
-**Réponse :** jusqu'à **Search**. Rudder vous oblige à lancer la recherche
-avant d'enregistrer. Profitez-en pour lire la liste des machines à chaque
-fois.
-
-## 🔎 Exercice 2 : créer un groupe dynamique
-
-Créez un second groupe, nommé `Test Debian`, de type **Dynamic**. Son critère
-doit retenir les machines dont le système est Debian : cherchez, dans
-**Node summary**, l'attribut qui porte le nom du système.
+3. choisissez **Node summary**, puis cherchez l'attribut qui porte le nom du
+   système, et gardez **=** ;
+4. choisissez Debian dans le dernier champ.
 
 **Prédiction :** les trois machines du parc sont sous Debian. Combien de
 machines le groupe va-t-il contenir ? Cliquez sur **Search**.
@@ -82,14 +61,15 @@ machines le groupe va-t-il contenir ? Cliquez sur **Search**.
 **Operating System Name**, et la valeur **Linux - Debian**. Le serveur
 `rudder.lab` remplit le critère, mais un nouveau groupe le laisse dehors.
 
-Enregistrez le groupe.
+Cliquez sur **Save**, puis confirmez. Ce bouton reste gris tant que vous
+n'avez pas cliqué sur **Search** : lisez la liste des machines à chaque fois.
 
 **Question :** ce critère peut-il servir à viser `web-01.lab` seule ?
 
 **Réponse :** non. Les deux agents ont le même système : tout critère sur
 Debian les prend tous les deux.
 
-## 🖥️ Exercice 3 : faire entrer le serveur, puis le sortir
+## 🖥️ Exercice 2 : faire entrer le serveur, puis le sortir
 
 Le groupe `Test Debian` doit maintenant contenir aussi `rudder.lab`. Ne
 changez pas le critère : il est juste. Cherchez, dans l'onglet **Criteria**,
@@ -106,13 +86,12 @@ Showing 1 to 3 of 3 entries
 Enlevez la coche, relancez **Search**, et vérifiez que vous êtes revenu à
 deux machines avant d'enregistrer.
 
-**Question :** pourquoi Rudder laisse-t-il le serveur dehors par défaut ?
+**Question :** qu'est-ce que ce réglage vous évite ?
 
-**Réponse :** une règle prévue pour les agents peut gêner le serveur, par
-exemple en installant un service qui prend un port déjà utilisé. Vous
-décidez donc vous-même de l'y mettre.
+**Réponse :** une règle SSH ou de pare-feu prévue pour les agents ne touche pas
+le serveur. Pour l'y appliquer aussi, vous devez cocher la case vous-même.
 
-## 🏷️ Exercice 4 : poser une propriété sur une machine
+## 🏷️ Exercice 3 : poser une propriété sur une machine
 
 `web-01.lab` est placée dans une zone réseau ouverte sur Internet, une DMZ.
 Rien, dans la description de la machine, ne le dit à Rudder. Vous allez
@@ -130,7 +109,7 @@ Une propriété se pose sur la machine, pas sur le groupe. Trouvez la page de
 le bouton vert **+**. La propriété apparaît dans le tableau : elle est déjà
 enregistrée, il n'y a pas de bouton **Save**.
 
-## 🎯 Exercice 5 : créer un groupe à partir de la propriété
+## 🎯 Exercice 4 : créer un groupe à partir de la propriété
 
 Créez un groupe **dynamique** nommé `Zone DMZ`. Son critère commence ainsi, à
 vous de compléter le dernier champ :
@@ -153,59 +132,95 @@ Le nom de l'attribut vous donne la forme attendue.
 Inconsistency: When looking for 'key=value', the '=' is mandatory. The left part is a key name, and the right part is the string to look for.
 ```
 
-Toutes les fautes ne sont pas signalées ainsi : l'exercice suivant le montre.
+Toutes les fautes ne sont pas signalées ainsi : l'exercice 6 le montre.
 
-## 🚨 Exercice 6 : trouver pourquoi un groupe reste vide
+## 📌 Exercice 5 : comparer un groupe statique et un groupe dynamique
 
-Créez un groupe **dynamique** nommé `Zone test`. Recopiez ce critère tel
-quel :
+Créez un groupe nommé `Liste DMZ`, cette fois de type **Static**. Donnez-lui
+le même critère qu'à `Zone DMZ`, lancez **Search**, puis enregistrez.
 
-| Objet | Attribut | Comparateur | Valeur |
-|---|---|---|---|
-| Properties | Name=Value | = | `zone = DMZ` |
+Vous avez maintenant deux groupes qui contiennent la même machine,
+`web-01.lab` :
 
-Cliquez sur **Search** :
+| Groupe | Type | Critère |
+|---|---|---|
+| `Zone DMZ` | Dynamic | `zone=dmz` |
+| `Liste DMZ` | Static | `zone=dmz` |
+
+`web-02.lab` rejoint à son tour la DMZ. Posez la propriété `zone`, de valeur
+`dmz`, sur cette machine. Ne touchez pas aux groupes.
+
+**Prédiction :** combien de machines chaque groupe contient-il maintenant ?
+Écrivez vos deux réponses, puis rouvrez les groupes, onglet **Criteria**.
+
+**Réponse :** `Zone DMZ` en contient deux, `Liste DMZ` une seule. Le groupe
+statique garde la liste enregistrée, même si son critère donnerait
+aujourd'hui une autre réponse.
+
+**Question :** que faut-il faire pour que `web-02.lab` entre aussi dans
+`Liste DMZ` ? Essayez.
+
+**Réponse :** relancer **Search**, puis enregistrer. Il faudra recommencer à
+chaque changement du parc.
+
+## 🚨 Exercice 6 : trouver pourquoi un groupe vise la mauvaise machine
+
+On vous demande ceci : « `web-02.lab` garde les sauvegardes. Elle seule doit
+être dans le groupe `Sauvegardes`. » Un collègue s'en est chargé. Refaites
+exactement ses deux gestes :
+
+1. il pose la propriété `sauvegarde`, de valeur `oui`, sur `web-01.lab` ;
+2. il crée le groupe **dynamique** `Sauvegardes`, avec le critère
+   **Properties**, **Name=Value**, **=**, `sauvegarde=oui`, et l'enregistre.
+
+Au clic sur **Search**, il a vu ceci :
 
 ```text
-Showing 0 to 0 of 0 entries
+Showing 1 to 1 of 1 entry
 ```
 
-Aucun message d'erreur, et **Save** est actif : vous pourriez enregistrer ce
-groupe vide et l'utiliser dans une règle. Pourtant, `web-01.lab` a bien sa
-propriété `zone`.
+Une machine attendue, une machine trouvée, aucun message d'erreur : il a
+refermé la page.
 
-**Qu'est-ce qui ne va pas ?** Comparez le critère avec la propriété, caractère
-par caractère. Corrigez une chose à la fois, et relancez **Search** à chaque
-essai.
+**Qu'est-ce qui ne va pas ?** Trouvez la faute, puis dites ce qu'il faut
+corriger : le critère, ou autre chose ?
 
-**Réponse :** il y a deux fautes. Rudder cherche exactement ce que vous
-écrivez :
+**Réponse :** le nombre est bon, mais pas la machine : le tableau affiche
+`web-01.lab`. Le critère est juste. C'est la propriété qui est posée sur la
+mauvaise machine.
 
-- les espaces autour du `=` comptent. Avec `zone=DMZ`, le groupe est encore
-  vide ;
-- les majuscules comptent aussi. Avec `zone=dmz`, il contient `web-01.lab`.
+Réparez sans ouvrir le groupe : sur la page de `web-01.lab`, onglet
+**Properties**, passez la souris sur la ligne `sauvegarde`, cliquez sur la
+croix rouge, puis confirmez. Posez ensuite la propriété sur `web-02.lab`.
 
-**Question :** une règle visait ce groupe vide. Qu'auriez-vous vu sur les
-agents ?
+**Prédiction :** faut-il enregistrer de nouveau le groupe `Sauvegardes` ?
+Rouvrez-le pour vérifier.
 
-**Réponse :** rien du tout, ni effet ni erreur. Quand une règle ne fait rien,
-regardez d'abord les membres de son groupe.
+**Réponse :** non. Il est dynamique : il contient déjà `web-02.lab`, et elle
+seule.
+
+**Question :** une règle visait ce groupe avant la réparation. Rudder
+vous aurait-il prévenu ?
+
+**Réponse :** non. La règle se serait appliquée à `web-01.lab`, sans erreur.
+Rudder ne sait pas quelle machine vous vouliez : lisez toujours les noms dans
+le tableau, pas seulement leur nombre.
 
 ## 🧹 Nettoyage
 
-Commencez par la propriété. Sur la page de `web-01.lab`, onglet
-**Properties**, passez la souris sur la ligne `zone`, cliquez sur
-la croix rouge, puis confirmez.
+Retirez d'abord les propriétés que vous avez posées : `zone` sur `web-01.lab`
+et sur `web-02.lab`, et `sauvegarde` sur `web-02.lab`.
 
-**Prédiction :** vous n'avez pas touché au groupe `Zone DMZ`. Que
-contient-il maintenant ? Rouvrez-le.
+**Prédiction :** vous n'avez pas touché aux groupes. Que contiennent
+maintenant `Zone DMZ` et `Liste DMZ` ? Rouvrez-les.
 
-**Réponse :** plus aucune machine. Rudder connaît lui-même les propriétés
+**Réponse :** `Zone DMZ` est vide. Rudder connaît lui-même les propriétés
 posées dans l'interface : il met le groupe à jour aussitôt, sans attendre
-l'agent.
+l'agent. `Liste DMZ` contient toujours les machines de son dernier
+enregistrement, alors que plus aucune ne porte la propriété.
 
-Supprimez ensuite les groupes que vous avez créés : `Test statique`,
-`Test Debian`, `Zone DMZ`, et `Zone test` si vous l'avez enregistré.
+Supprimez ensuite les groupes que vous avez créés : `Test Debian`,
+`Zone DMZ`, `Liste DMZ` et `Sauvegardes`.
 Pour chacun, ouvrez le menu **Actions**, puis **Delete**, et confirmez.
 Dans la liste, il ne doit rester que les groupes du dossier
 **System groups**.
