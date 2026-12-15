@@ -1,0 +1,22 @@
+title: "Gérer des comptes utilisateurs sur un groupe de machines"
+description: |
+  Une nouvelle collègue a besoin d'un compte sur certaines machines, pas sur
+  toutes. Décrivez dans Rudder le groupe Unix, le compte et la clé SSH, nommez
+  les directives pour qu'elles passent dans le bon ordre, puis regardez ce qui
+  se passe quand quelqu'un supprime le compte à la main, et quand vous le
+  retirez pour de bon.
+criteria:
+  - id: compte
+    label: "Le compte lea existe sur web-02.lab, avec support comme groupe principal"
+  - id: pas-ailleurs
+    label: "Ni lea ni le groupe support n'existent sur web-01.lab"
+  - id: groupe-secondaire
+    label: "lea est membre du groupe adm"
+  - id: cle-ssh
+    label: "lea se connecte avec la clé SSH, et son mot de passe est verrouillé"
+  - id: derive
+    label: "Un compte supprimé à la main revient au run suivant"
+  - id: ordre
+    label: "Un seul run remet à la fois le groupe Unix et le compte"
+  - id: conformite
+    label: "La règle est conforme à 100 %"

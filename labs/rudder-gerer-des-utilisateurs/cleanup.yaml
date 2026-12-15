@@ -1,0 +1,38 @@
+---
+# Joué par `dsoxlab clean` : retire ce que le cours et le challenge ont créé.
+# Les règles, directives, groupes et propriétés de l'utilisateur disparaissent,
+# la règle « Global configuration for all nodes » redevient vide, et les
+# comptes, leurs dossiers et leurs groupes Unix sont retirés des deux agents.
+# Les agents restent enregistrés.
+- name: Retirer les règles, les directives, les groupes et les clés
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les clés des comptes du lab
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/cles"
+        state: absent
+
+- name: Retirer les comptes du lab
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Retirer les comptes et vérifier qu'aucune règle ne les remet
+      ansible.builtin.include_tasks: ../../shared/comptes-retires.yml
+      vars:
+        rudder_comptes_retires: [paul, lea]
+        rudder_groupes_unix_retires: [webteam, support]

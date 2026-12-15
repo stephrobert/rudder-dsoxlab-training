@@ -1,0 +1,30 @@
+---
+# Pose sur le serveur, dans ~/cles du compte de session, une paire de clés SSH
+# par compte du lab (`rudder_cles_comptes`). L'apprenant donne la clé publique
+# à Rudder, puis se connecte avec la clé privée. À jouer après
+# cle-ssh-agents.yml, qui définit rudder_compte_session.
+- name: Créer le dossier des clés
+  ansible.builtin.file:
+    path: "/home/{{ rudder_compte_session }}/cles"
+    state: directory
+    owner: "{{ rudder_compte_session }}"
+    group: "{{ rudder_compte_session }}"
+    mode: "0700"
+
+- name: Créer une paire de clés par compte
+  become: true
+  become_user: "{{ rudder_compte_session }}"
+  ansible.builtin.command:
+    argv:
+      - ssh-keygen
+      - -q
+      - -t
+      - ed25519
+      - -N
+      - ""
+      - -C
+      - "{{ item }}"
+      - -f
+      - "/home/{{ rudder_compte_session }}/cles/{{ item }}"
+    creates: "/home/{{ rudder_compte_session }}/cles/{{ item }}"
+  loop: "{{ rudder_cles_comptes }}"

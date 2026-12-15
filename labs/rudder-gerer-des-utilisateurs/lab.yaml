@@ -1,0 +1,83 @@
+id: rudder-gerer-des-utilisateurs
+title: "Manage user accounts on a group of machines"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  A new colleague needs an account on some machines, not on all of them.
+  Describe the Unix group, the account and the SSH key in Rudder, name the
+  directives so that they run in the right order, then see what happens when
+  someone deletes the account by hand and when you remove it for good.
+skills:
+  - users
+  - ssh-keys
+  - directive-ordering
+  - drift-repair
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+lab_type: lab
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: compte
+    label: "The account lea exists on web-02.lab, with support as its primary group"
+    tests:
+      - test_le_compte_existe_avec_son_groupe_principal
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: pas-ailleurs
+    label: "Neither lea nor the group support exists on web-01.lab"
+    tests:
+      - test_le_compte_est_absent_de_l_autre_machine
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: groupe-secondaire
+    label: "lea is a member of the group adm"
+    tests:
+      - test_le_compte_est_membre_du_groupe_secondaire
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: cle-ssh
+    label: "lea logs in with the SSH key, and the password is locked"
+    tests:
+      - test_la_connexion_par_cle_fonctionne
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: derive
+    label: "An account deleted by hand comes back on the next run"
+    tests:
+      - test_un_compte_supprime_revient_au_run_suivant
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: ordre
+    label: "A single run brings back both the Unix group and the account"
+    tests:
+      - test_un_seul_run_remet_le_groupe_et_le_compte
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: conformite
+    label: "The rule is 100 % compliant"
+    tests:
+      - test_la_regle_est_conforme_a_cent_pour_cent
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+
+feedback: full
