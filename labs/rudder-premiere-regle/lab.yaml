@@ -1,0 +1,68 @@
+id: rudder-premiere-regle
+title: "Apply a first rule: a package and its service on the fleet"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  The fleet is enrolled and no rule of yours applies yet. Build the chain
+  Rudder uses to describe a wanted state: a directive based on the built-in
+  package technique, then a rule that links it to a group. Check the effect
+  on each agent, and prepare a second directive that must not apply
+  anywhere yet.
+skills:
+  - techniques
+  - directives
+  - rules
+  - groups
+  - compliance
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+lab_type: lab
+estimated_time: 45m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: directive-redis
+    label: "A directive based on the Packages technique wants redis-server present"
+    tests:
+      - test_une_directive_veut_redis_server
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+  - id: regle-active
+    label: "An enabled rule applies this directive to web-01.lab and web-02.lab"
+    tests:
+      - test_une_regle_active_l_applique_aux_deux_agents
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+  - id: effet-sur-les-agents
+    label: "redis-server is installed and running on both agents, and the rule is 100% compliant"
+    tests:
+      - test_redis_server_tourne_sur_les_deux_agents
+      - test_la_regle_est_conforme_a_100
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+  - id: directive-sans-regle
+    label: "A vsftpd directive exists, in no rule, and vsftpd is on no agent"
+    tests:
+      - test_la_directive_vsftpd_n_est_dans_aucune_regle
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+
+feedback: full

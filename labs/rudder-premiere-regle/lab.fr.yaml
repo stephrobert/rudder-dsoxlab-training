@@ -1,0 +1,16 @@
+title: "Appliquer une première règle : un paquet et son service sur le parc"
+description: |
+  Le parc est enregistré et aucune de vos règles ne s'applique encore.
+  Construisez la chaîne par laquelle Rudder décrit un état voulu : une
+  directive fondée sur la technique intégrée de gestion des paquets, puis
+  une règle qui la relie à un groupe. Vérifiez l'effet sur chaque agent, et
+  préparez une seconde directive qui ne doit encore s'appliquer nulle part.
+criteria:
+  - id: directive-redis
+    label: "Une directive fondée sur la technique Packages veut redis-server présent"
+  - id: regle-active
+    label: "Une règle activée applique cette directive à web-01.lab et web-02.lab"
+  - id: effet-sur-les-agents
+    label: "redis-server est installé et tourne sur les deux agents, et la règle est conforme à 100 %"
+  - id: directive-sans-regle
+    label: "Une directive vsftpd existe, dans aucune règle, et vsftpd n'est sur aucun agent"

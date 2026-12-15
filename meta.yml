@@ -48,6 +48,7 @@ sections:
       - rudder-installer-le-serveur
       - rudder-enregistrer-un-agent
       - rudder-diagnostiquer-un-agent-muet
+      - rudder-premiere-regle
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.
