@@ -2,7 +2,9 @@
 # Un agent Rudder installé, rattaché au serveur, accepté et qui a déjà rendu
 # un rapport. Un agent présent mais inconnu du serveur (le serveur a été
 # réinstallé depuis) est remis à blanc puis réinstallé : ses clés ne
-# correspondent plus à rien.
+# correspondent plus à rien. Même geste pour un agent accepté dont le serveur
+# attend une autre clé : c'est l'état où le lab de diagnostic laisse
+# web-01.lab quand on enchaîne sans `dsoxlab clean`.
 # Attend `rudder_serveur` (nom d'inventaire du serveur) et
 # `rudder_serveur_ip` (l'adresse que l'agent désigne).
 - name: Relever les paquets installés
@@ -14,7 +16,13 @@
   changed_when: false
   failed_when: false
 
-- name: Demander au serveur s'il a accepté ce node
+- name: Lire le certificat actuel de l'agent
+  ansible.builtin.command: cat /opt/rudder/etc/ssl/agent.cert
+  register: rudder_certificat_avant
+  changed_when: false
+  failed_when: false
+
+- name: Demander au serveur s'il a accepté ce node, et avec quelle clé
   when: rudder_uuid_avant.rc == 0
   delegate_to: "{{ rudder_serveur }}"
   ansible.builtin.command:
@@ -24,10 +32,16 @@
       - -s
       - -H
       - "@/var/rudder/run/api-token-header"
-      - "https://localhost/rudder/api/latest/nodes/{{ rudder_uuid_avant.stdout | trim }}?include=minimal"
+      - "https://localhost/rudder/api/latest/nodes/{{ rudder_uuid_avant.stdout | trim }}?include=full"
   register: rudder_node_connu
   changed_when: false
   failed_when: false
+
+- name: Relever la clé que le serveur attend de ce node
+  ansible.builtin.set_fact:
+    rudder_node_vu: >-
+      {{ ((((rudder_node_connu.stdout | default('', true) or '{}') | from_json).get('data') or {}).get('nodes')
+          or [{}]) | first }}
 
 - name: Décider s'il faut (ré)installer l'agent
   ansible.builtin.set_fact:
@@ -35,7 +49,10 @@
       {{ 'rudder-agent' not in ansible_facts.packages
          or ansible_facts.packages['rudder-agent'][0].version != rudder_paquet
          or rudder_uuid_avant.rc != 0
-         or not (rudder_node_connu.stdout | default('') is search('"status"\s*:\s*"accepted"')) }}
+         or rudder_node_vu.get('status') != 'accepted'
+         or (rudder_certificat_avant.stdout | regex_replace('\s', ''))
+            not in (((rudder_node_vu.get('managementTechnologyDetails') or {}).get('cfengineKeys') or [])
+                    | map('regex_replace', '\s', '') | list) }}
 
 - name: Installer et enregistrer l'agent
   when: rudder_agent_a_faire | bool
@@ -54,6 +71,17 @@
     - name: Désigner le serveur
       ansible.builtin.command:
         argv: [rudder, agent, policy-server, "{{ rudder_serveur_ip }}"]
+      changed_when: true
+
+    # `policy-server` ne télécharge les politiques initiales que s'il change
+    # l'adresse enregistrée. Sur un agent réinstallé, l'adresse est déjà la
+    # bonne : sans ce téléchargement, l'inventaire refuse de partir.
+    - name: Télécharger les politiques initiales
+      ansible.builtin.command: rudder agent update
+      register: rudder_update_initial
+      until: rudder_update_initial.rc == 0
+      retries: 6
+      delay: 10
       changed_when: true
 
     - name: Envoyer l'inventaire
