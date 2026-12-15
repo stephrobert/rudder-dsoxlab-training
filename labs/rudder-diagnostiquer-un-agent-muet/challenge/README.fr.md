@@ -37,9 +37,9 @@ nettoyage du cours avant de lancer les tests.
 
 ## Comment vous saurez que ça marche
 
-Les tests comparent la clé de `web-01.lab` à celle que le serveur attend.
-Ils forcent ensuite un run sur `web-01.lab` et sur `web-02.lab`, et
-demandent à l'API du serveur la date du dernier rapport reçu.
+Les tests vérifient que la cause est corrigée sur `web-01.lab`. Ils forcent
+ensuite un run sur `web-01.lab` et sur `web-02.lab`, et demandent à l'API du
+serveur la date du dernier rapport reçu.
 
 ```bash
 dsoxlab check rudder-diagnostiquer-un-agent-muet

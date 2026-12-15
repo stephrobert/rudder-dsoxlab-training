@@ -398,17 +398,27 @@ sudo rudder agent inventory
 E| compliant     Inventory                 Inventory                                    The inventory has been successfully sent
 ```
 
-Start a run right away. The `Update` line is still in error: the server
-takes a few minutes to process the inventory. Start a run every minute.
-After 2 to 4 minutes, it becomes:
+Start a run right away. The `Update` line is still in error. Start another
+run one minute later. It prints, before the table:
+
+```text
+ok: Rudder agent policies were updated.
+```
+
+So the server has taken the new key. Yet the `Update` line stays in error
+for a few more minutes. Start a run every minute. After 2 to 4 minutes, it
+becomes `compliant` or `repaired`:
 
 ```text
 E| compliant     Common                    Update                                       Policy and configuration library are already up to date. No action required.
 ```
 
-`rudder agent reset` does not shorten this wait. The server has not taken
-the new key yet: the run after the `reset` stays in error, and does not
-even send its report.
+```text
+E| repaired      Common                    Update                                       Policy or configuration library were updated
+```
+
+Run right after the inventory, `rudder agent reset` does not shorten the
+wait: the next run stays in error, and does not even send its report.
 
 Open the node page again. The status is back to `Locked`, and the
 fingerprint is now the one from `sudo rudder agent info`.
