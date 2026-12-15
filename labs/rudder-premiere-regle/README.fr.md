@@ -1,21 +1,23 @@
 # Appliquer une première règle Rudder
 
-Dans Rudder, on ne configure pas une machine à la main. On décrit un état
-voulu, et l'agent de chaque machine le vérifie et le corrige à chaque run.
-Cette description passe par trois objets :
+Dans Rudder, on décrit un état voulu. À chaque run, l'agent compare cet état
+à ce qu'il connaît de la machine, et corrige l'écart qu'il trouve. Cette
+description passe par quatre objets :
 
 - une **technique** : un savoir-faire fourni par Rudder, par exemple
   « gérer un paquet » ;
-- une **directive** : une technique remplie avec vos valeurs, par exemple
-  « le paquet `tinyproxy` doit être présent » ;
-- une **règle** : elle relie des directives à des groupes de machines.
-  Sans règle, une directive ne s'applique nulle part.
+- une **directive** : une technique remplie avec vos valeurs ;
+- un **groupe** : les machines visées ;
+- une **règle** : elle relie des directives à des groupes.
 
-Le cours déploie le paquet `tinyproxy` sur le parc, puis provoque deux
-pièges qu'on rencontre en exploitation. Le challenge vous demandera de
-déployer un autre paquet, seul.
+La leçon vous a montré où se trouvent ces objets dans l'interface. Ici, vous
+les créez à partir des valeurs attendues, pour déployer le paquet
+`tinyproxy`. Vous dépannez ensuite un déploiement qui échoue, puis vous
+faites retirer le paquet par Rudder.
 
 Page associée : [Les concepts de Rudder](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/).
+Gardez-la ouverte : si vous ne retrouvez plus un bouton, elle montre le
+chemin.
 
 ## 🔧 Avant de commencer
 
@@ -28,209 +30,201 @@ dsoxlab run rudder-premiere-regle
 
 Vous êtes connecté à `rudder.lab`, le serveur Rudder. Les deux machines
 `web-01.lab` et `web-02.lab` ont un agent, accepté par le serveur. Votre
-compte a les droits `sudo` sur les trois machines. Le serveur ne porte
-encore aucune règle à vous.
+compte a les droits `sudo` sur les trois machines.
 
 L'interface web s'ouvre depuis votre navigateur, à l'adresse
 `https://10.10.150.11/rudder`, avec le compte `admin` et le mot de passe
 `Admin-Rudder-Lab`.
 
-Le cours travaille surtout sur `web-02.lab`. Pour y passer depuis
-`rudder.lab` :
+Depuis `rudder.lab`, passez sur la machine du cours :
 
 ```bash
 ssh web-02.lab
 ```
 
-Pour revenir sur `rudder.lab`, tapez `exit`.
+Restez-y tant que le cours ne vous demande pas d'en changer.
 
-## 🔎 Exercice 1 : trouver la technique
+## 📝 Exercice 1 : créer la directive
 
-Dans l'interface, ouvrez **Configurations**, puis **Directives**. La
-colonne de gauche range les techniques par catégories.
-
-Cherchez la technique qui installe un paquet. Dans quelle catégorie
-est-elle ?
-
-**Réponse :** elle s'appelle **Packages**, dans la catégorie
-**Application management**.
-
-Toutes les techniques ne sont pas là où on les attend. Où est rangée celle
-qui gère un service (démarré, activé au boot) ?
-
-**Réponse :** elle s'appelle **Services**, dans **System settings**, puis
-**Process**. Quand une technique ne se trouve pas dans la catégorie qui
-semble logique, le champ de recherche en haut de l'arbre fait gagner du
-temps.
-
-## 📝 Exercice 2 : une directive seule
-
-Cliquez sur **Packages**, puis sur **Create with latest version**. Le
-formulaire s'ouvre avec ce message :
-
-```text
-You are creating a new Directive. You must set its parameters before saving.
-```
-
-Remplissez-le :
-
-1. onglet **Information**, champ **Name** : il contient déjà `Packages`,
-   remplacez-le par `tinyproxy` ;
-2. onglet **Parameters**, bloc **Package #1** : dans
-   **Package name (or path)**, tapez `tinyproxy` ;
-3. laissez **Package state** sur **Present** et la version sur
-   **Any version**.
-
-Enregistrez. Rudder demande confirmation (**Create a Directive**) :
-cliquez sur **Create**.
-
-Avant de lancer un run, notez sur `web-02.lab` l'identifiant de la
-configuration actuelle. C'est la valeur entre crochets de cette ligne :
+Relevez d'abord l'état de départ. Sur `web-02.lab`, lancez un run :
 
 ```bash
 sudo rudder agent run
 ```
 
-```text
-Start execution with config [<identifiant>]
-```
+Notez deux valeurs :
 
-**Prédiction :** la directive existe maintenant. Que va faire le prochain
-run de `web-02.lab` ? Lancez-le, puis cherchez le paquet avec `dpkg -l`.
-
-**Réponse :** rien. L'identifiant de configuration n'a pas changé, et le
-résumé compte toujours le même nombre de directives :
+- l'identifiant de configuration, entre crochets sur la ligne
+  `Start execution with config [...]` ;
+- le nombre de directives, dans le résumé :
 
 ```text
 9 components verified in 4 directives
 ```
 
-Aucune ligne `packageManagement`, et `dpkg -l tinyproxy` répond :
+Créez maintenant une directive à partir de la technique **Packages**.
+Recopiez ces valeurs telles quelles :
 
-```text
-dpkg-query: no packages found matching tinyproxy
+| Champ | Valeur |
+|---|---|
+| Name | `tinyproxy` |
+| Package name (or path) | `tinyproxi` |
+| Package state | Present |
+| Package version | Any version |
+
+Le champ **Name** contient déjà `Packages` : remplacez-le.
+
+**Prédiction :** la directive est enregistrée. Qu'est-ce qui va changer dans
+le prochain run de `web-02.lab` ? Lancez-le et comparez avec vos deux
+valeurs.
+
+**Réponse :** rien. L'identifiant est le même, et le résumé compte toujours
+4 directives. Ce sont celles que Rudder applique d'office à la machine.
+Aucune règle ne lui envoie la vôtre.
+
+## 🔗 Exercice 2 : créer la règle
+
+La règle va viser le groupe **All Linux Nodes**. Avant de l'utiliser, ouvrez
+**Node management**, puis **Groups**, et comptez ses machines.
+
+**Question :** sur combien de machines le paquet va-t-il s'installer ?
+
+**Réponse :** trois. Le groupe contient `web-01.lab`, `web-02.lab`, et aussi
+`rudder.lab` : le serveur a son propre agent. Lisez toujours la liste des
+machines d'un groupe avant de lui appliquer une règle.
+
+Créez la règle :
+
+| Élément | Valeur |
+|---|---|
+| Nom | `Proxy tinyproxy` |
+| Directive | `tinyproxy` |
+| Groupe inclus | All Linux Nodes |
+
+Elle est active dès sa création.
+
+## 🚨 Exercice 3 : trouver pourquoi le paquet ne s'installe pas
+
+Lancez un run sur `web-02.lab`, puis cherchez le paquet :
+
+```bash
+dpkg -l tinyproxy
 ```
 
-Ces 4 directives sont celles que Rudder applique d'office à chaque machine.
-La vôtre n'en fait pas partie : aucune règle ne l'envoie à une machine.
+Si le run n'affiche aucune ligne `packageManagement`, le serveur n'a pas
+fini de préparer les nouvelles politiques. Relancez le run quelques secondes
+plus tard.
 
-## 🔗 Exercice 3 : la règle
+Le paquet n'est pas là. Relisez la sortie du run, depuis la première ligne.
+**Qu'est-ce qui ne va pas ?**
 
-Ouvrez **Configurations**, puis **Rules**, et cliquez sur **Create**.
+**Réponse :** le gestionnaire de paquets ne connaît pas ce nom. Le message
+est au-dessus du tableau :
 
-1. onglet **Information** : nommez la règle `Proxy tinyproxy` ;
-2. onglet **Directives** : cliquez sur le nom de la directive `tinyproxy`
-   pour l'ajouter ;
-3. onglet **Groups** : repérez le groupe **All Linux Nodes** et cliquez sur
-   son **+ vert**. Il passe dans la liste
-   **Apply to Nodes in any of these Groups**.
+```text
+E: Unable to locate package tinyproxi
+```
 
-Le **+ rouge**, à côté, fait l'inverse : il exclut un groupe. Ne le
-touchez pas ici.
+Dans le tableau, la ligne du paquet est en `error`. La colonne `Key` porte
+le nom demandé :
 
-L'onglet Information n'a pas de case « activée » : une règle neuve est
-active dès sa création. Enregistrez, puis confirmez avec **Create**.
+```text
+E| error         packageManagement         Package                   tinyproxi          If you tried to install a virtual package, please use in place the concrete package you want to install.
+```
 
-**Prédiction :** sur `web-02.lab`, quel état va afficher la ligne
-`packageManagement` du prochain run ? Lancez-le.
+La directive demande `tinyproxi`, avec un `i`. Le nom de la directive, lui,
+est juste : Rudder n'en tient pas compte pour choisir le paquet.
 
-**Réponse :** `repaired`. L'agent a trouvé le paquet absent, et l'a
-installé :
+Voyez maintenant la même panne côté serveur. Dans **Configurations**, puis
+**Rules**, ouvrez `Proxy tinyproxy` et son onglet **Compliance**. Dépliez la
+directive.
+
+**Question :** rien n'est installé. Pourquoi la conformité peut-elle
+afficher 50 %, et pas 0 ?
+
+**Réponse :** la directive compte deux contrôles. **Package** est en rouge.
+**Post-modification script** est en vert : vous n'avez demandé aucun script,
+donc rien n'est en défaut. Une conformité partielle se lit en dépliant la
+directive, pas sur le seul pourcentage.
+
+Corrigez la directive, puis relancez un run sur `web-02.lab`. La ligne
+devient :
 
 ```text
 E| repaired      packageManagement         Package                   tinyproxy          Presence of package tinyproxy in any version  was repaired
 ```
 
-Le résumé compte maintenant une directive de plus :
+Vous lisez déjà `compliant` ? L'agent se lance aussi tout seul, toutes les
+5 minutes. Ce run automatique est passé avant vous, et c'est lui qui a
+installé le paquet.
 
-```text
-11 components verified in 5 directives
+Vérifiez sur la machine, avec `dpkg` puis `systemctl`, que le paquet est
+installé (`ii`) et que son service est actif.
+
+Les deux autres machines doivent rendre compte à leur tour. Revenez sur
+`rudder.lab` :
+
+```bash
+exit
 ```
 
-Vérifiez sur la machine avec `dpkg -l tinyproxy` et `systemctl is-active`.
-Le paquet est installé (`ii`), et son service tourne déjà : Debian démarre
-le service d'un paquet dès son installation.
+Lancez-y un run. Passez ensuite sur `web-01.lab` :
 
-**Question :** le groupe **All Linux Nodes** contient-il seulement
-`web-01.lab` et `web-02.lab` ? Ouvrez **Node management**, puis
-**Groups**, et regardez ce groupe.
-
-**Réponse :** non, il contient aussi `rudder.lab`. Le serveur a son propre
-agent, et il installera `tinyproxy` lui aussi. Vérifiez-le sur `rudder.lab`
-avec un `sudo rudder agent run`, puis `dpkg -l tinyproxy`. Avant d'appliquer
-une règle à un groupe, lisez la liste de ses machines.
-
-## ✅ Exercice 4 : le run suivant
-
-**Prédiction :** relancez un run sur `web-02.lab`. Quel état prend la ligne
-`packageManagement` ?
-
-**Réponse :** `compliant`. Le paquet est déjà là, il n'y a rien à faire :
-
-```text
-E| compliant     packageManagement         Package                   tinyproxy          Presence of package tinyproxy in any version  was correct
+```bash
+ssh web-01.lab
 ```
 
-Ce passage de `repaired` à `compliant` est le cœur de Rudder : l'agent
-corrige une fois, puis se contente de vérifier.
+Lancez un run, revenez avec `exit`, puis retournez sur `web-02.lab` :
 
-La ligne `Update`, elle, reste `repaired` pendant quelques minutes :
-
-```text
-E| repaired      Common                    Update                                       Policy or configuration library were updated
+```bash
+ssh web-02.lab
 ```
 
-L'agent signale qu'il a reçu de nouvelles politiques. Elle repasse en
-`compliant` après environ 4 minutes, sans rien faire de votre côté.
+Rechargez l'onglet **Compliance** de la règle jusqu'à lire 100 %.
 
-Dans la liste des règles, la colonne **Compliance** de `Proxy tinyproxy`
-donne la part des contrôles conformes sur les machines du groupe. Elle ne
-se remplit qu'au fil des rapports : une machine qui n'a pas encore fait son
-run compte comme sans rapport.
+**Prédiction :** que dira la ligne `packageManagement` si vous relancez un
+run sur `web-02.lab` ? Vérifiez.
 
-## 🩶 Exercice 5 : la règle à « 100 % » qui ne fait rien
+**Réponse :** `compliant`, avec `was correct`. L'agent n'a plus rien à
+corriger.
 
-Désactivez la règle : ouvrez `Proxy tinyproxy`, menu **Actions**, puis
-**Disable**.
+## ⏸️ Exercice 4 : désactiver la règle
 
-Revenez à la liste des règles. La colonne **Status** affiche `Disabled`,
-et un badge gris `DISABLED` accompagne le nom. Regardez la colonne
-**Compliance**.
-
-**Question :** la barre affiche `100%`. La règle est-elle conforme ?
-
-**Réponse :** non. La barre est **grise**, pas verte. Une règle désactivée
-ne vérifie plus rien, et l'API le dit sans ambiguïté : conformité à 0, et
-100 % des contrôles sans rapport. Une barre « 100 % » ne se lit jamais sans
-sa couleur ni la colonne Status.
-
-Sur `web-02.lab`, retirez le paquet à la main :
+Désactivez `Proxy tinyproxy`, par son menu **Actions**. Puis retirez le
+paquet à la main sur `web-02.lab` :
 
 ```bash
 sudo apt purge -y tinyproxy
 ```
 
-**Prédiction :** la règle existe toujours. Le prochain run va-t-il
-réinstaller le paquet ? Lancez-le.
+**Prédiction :** le prochain run va-t-il réinstaller `tinyproxy` ? Et le
+paquet est-il encore sur `web-01.lab` ? Lancez le run.
 
-**Réponse :** non. Le résumé est revenu à `9 components verified in
-4 directives`, sans ligne `packageManagement`. Une règle désactivée n'est
-plus envoyée aux machines.
+**Réponse :** le run ne réinstalle rien. Il est revenu à 4 directives, sans
+ligne `packageManagement` : une règle désactivée n'est plus envoyée aux
+machines. Si la ligne est encore là, relancez le run quelques secondes plus
+tard.
 
-Le paquet reste en revanche installé sur `web-01.lab` et `rudder.lab` :
-désactiver une règle ne défait rien. Rudder arrête de vérifier, il ne
-désinstalle pas.
+Sur `web-01.lab`, le paquet est toujours installé. Désactiver une règle
+arrête la vérification, sans rien désinstaller.
 
-## 🧩 Exercice 6 : la règle réactivée qui ne répare pas
+Regardez maintenant la liste des règles, colonnes **Status** et
+**Compliance**.
 
-Réactivez la règle : menu **Actions**, puis **Enable**. La colonne Status
-repasse à `In application`.
+**Question :** la barre de `Proxy tinyproxy` affiche `100%`. La règle
+est-elle respectée ?
 
-**Prédiction :** `tinyproxy` est absent de `web-02.lab`, et la règle exige
-sa présence. Que dit le prochain run ? Lancez-le, puis vérifiez avec
+**Réponse :** on n'en sait rien. La barre est grise, et le statut est
+`Disabled`. Une règle désactivée ne vérifie plus rien : ce 100 % ne mesure
+aucune conformité.
+
+## 🧩 Exercice 5 : réactiver la règle
+
+Réactivez la règle, par le même menu. Sur `web-02.lab`, lancez un run
+jusqu'à revoir la ligne `packageManagement`, puis comparez-la avec
 `dpkg -l tinyproxy`.
 
-**Réponse :** le run affirme que tout va bien, et le paquet est absent :
+Le run et la machine se contredisent :
 
 ```text
 E| compliant     packageManagement         Package                   tinyproxy          Presence of package tinyproxy in any version  was correct
@@ -240,53 +234,76 @@ E| compliant     packageManagement         Package                   tinyproxy  
 dpkg-query: no packages found matching tinyproxy
 ```
 
-L'agent garde en cache la liste des paquets installés, et ne la relit que
-toutes les 60 minutes. Ce cache date d'avant votre `apt purge` : pour
-l'agent, `tinyproxy` est toujours là. Le piège ne se présente que si
-quelqu'un a modifié la machine à la main, en dehors de Rudder.
+**Question :** qui a retiré le paquet ? L'agent avait-il un moyen de le
+savoir ?
 
-**Question :** quelle commande de l'agent remet son état à zéro ? Vous
-l'avez déjà croisée au lab précédent.
+**Réponse :** c'est vous, avec `apt`, sans passer par Rudder. L'agent ne
+relit pas la liste des paquets à chaque run : il la garde en mémoire
+pendant 60 minutes. Pour lui, `tinyproxy` est toujours installé. Si votre
+run affiche déjà `repaired`, c'est que ce délai est passé.
 
-**Réponse :**
+Une commande, vue au lab précédent, fait oublier à l'agent tout ce qu'il a
+gardé. Retrouvez-la et lancez-la sur `web-02.lab`, puis relancez un run.
+
+**Réponse :** `sudo rudder agent reset`. Le run suivant affiche `repaired`,
+et `dpkg -l tinyproxy` montre de nouveau le paquet.
+
+Jouez cette commande sur l'agent concerné, jamais sur `rudder.lab` : le
+serveur refuserait les rapports des agents pendant quelques minutes.
+
+## 🗑️ Exercice 6 : faire retirer le paquet par Rudder
+
+Le proxy ne sert plus. Vous avez vu que désactiver la règle ne retire rien,
+et qu'un `apt purge` ne traite qu'une machine. Faites retirer `tinyproxy`
+des trois machines par Rudder, sans taper `apt`. La règle reste active.
+
+Cherchez quel réglage de la directive changer, puis lancez un run sur
+`web-02.lab`.
+
+**Réponse :** le champ **Package state**, à passer de **Present** à
+**Absent**. Le run affiche :
+
+```text
+E| repaired      packageManagement         Package                   tinyproxy          Absence of package tinyproxy in any version  was repaired
+```
+
+Regardez le début de la ligne de `dpkg -l tinyproxy`.
+
+**Question :** il affichait `ii`, il affiche maintenant `rc`. Le paquet
+est-il parti ?
+
+**Réponse :** oui. `rc` veut dire que le paquet est désinstallé et que ses
+fichiers de configuration sont restés. Rudder a retiré le paquet, sans
+purger sa configuration.
+
+Faites de même sur les deux autres machines. Depuis `web-02.lab`, revenez
+sur `rudder.lab` avec `exit` et lancez un run. Passez ensuite sur
+`web-01.lab` et lancez-en un autre :
 
 ```bash
-sudo rudder agent reset
+ssh web-01.lab
 ```
-
-```text
-ok: Rudder agent state has been reset.
-```
-
-Relancez un run. Le paquet revient :
-
-```text
-E| repaired      packageManagement         Package                   tinyproxy          Presence of package tinyproxy in any version  was repaired
-```
-
-Vérifiez avec `dpkg -l tinyproxy` et `systemctl is-active tinyproxy`.
 
 ## 🧹 Nettoyage
 
-Le challenge utilise un autre paquet, et le cours ne doit rien laisser
-derrière lui :
+Le paquet est parti des trois machines. Il reste à supprimer les objets,
+dans cet ordre :
 
-1. supprimez la règle `Proxy tinyproxy` : menu **Actions**, puis
-   **Delete** ;
-2. sur chacune des trois machines, retirez le paquet :
+1. la règle `Proxy tinyproxy` : menu **Actions**, puis **Delete** ;
+2. la directive `tinyproxy` : ouvrez-la dans **Configurations**, puis
+   **Directives**, et cliquez sur **Delete**, en haut à droite.
 
-   ```bash
-   sudo apt purge -y tinyproxy
-   ```
+Contrôlez le résultat. Vous êtes sur `web-01.lab` : lancez un run. Il doit
+afficher 4 directives, sans ligne `packageManagement`. Sinon, relancez-le
+quelques secondes plus tard.
 
-La directive `tinyproxy` peut rester : sans règle, elle ne s'applique
-nulle part, comme l'a montré l'exercice 2.
-
-Revenez enfin sur `rudder.lab` :
+Revenez sur `rudder.lab` :
 
 ```bash
 exit
 ```
+
+Vous y êtes pour le challenge : restez-y.
 
 ## 🎯 Le challenge
 
