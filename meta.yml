@@ -50,6 +50,7 @@ sections:
       - rudder-diagnostiquer-un-agent-muet
       - rudder-premiere-regle
       - rudder-cibler-par-groupe
+      - rudder-regler-un-conflit-de-proprietes
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.

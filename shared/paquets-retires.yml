@@ -15,18 +15,35 @@
 # politiques initiales et vide la liste des réseaux autorisés d'Apache. Les
 # agents reçoivent alors un 403 à l'envoi de leurs rapports, jusqu'au run
 # suivant du serveur, qui remet la liste.
-- name: Purger les paquets du lab, puis vérifier qu'un run ne les remet pas
+#
+# Le serveur passe avant les agents. Joués en même temps, les agents n'arrivent
+# pas à télécharger leurs politiques pendant que le serveur se réinitialise :
+# ils restent sur celles d'avant l'enregistrement, où `rudder agent inventory`
+# est refusé, et leurs runs affichent « Cannot update configuration policy »
+# pendant quatre minutes.
+- name: Purger les paquets du serveur
+  ansible.builtin.include_tasks: paquets-purge.yml
+  when: inventory_hostname in groups['lab_target']
+
+- name: Purger les paquets des agents
+  ansible.builtin.include_tasks: paquets-purge.yml
+  when: inventory_hostname not in groups['lab_target']
+
+# Garde-fou : on vérifie que l'agent a bien les politiques du serveur, et que
+# le paquet reste absent avec elles.
+- name: Remettre l'agent sur les politiques du serveur, paquets toujours absents
   ansible.builtin.shell: |
     set -o pipefail
-    DEBIAN_FRONTEND=noninteractive apt-get purge -y -q {{ rudder_paquets_retires | join(' ') }} > /dev/null
-    rudder agent reset > /dev/null
+    rudder agent update > /dev/null || true
     rudder agent run > /dev/null || true
-    rudder agent run > /dev/null || true
+    if cmp -s /var/rudder/cfengine-community/inputs/failsafe.cf /opt/rudder/share/bootstrap-promises/failsafe.cf; then
+      echo "politiques initiales"
+    fi
     dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' {{ rudder_paquets_retires | join(' ') }} 2>/dev/null | grep '^ii' || true
   args:
     executable: /bin/bash
-  register: rudder_paquets_restants
-  until: rudder_paquets_restants.stdout | trim == ''
+  register: rudder_politiques_revenues
+  until: rudder_politiques_revenues.stdout | trim == ''
   retries: 12
   delay: 10
   changed_when: true

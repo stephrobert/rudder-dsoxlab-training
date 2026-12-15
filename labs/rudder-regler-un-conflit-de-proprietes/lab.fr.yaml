@@ -1,0 +1,17 @@
+title: "Trouver pourquoi une règle n'arrive pas : propriétés et groupes"
+description: |
+  Une règle arrive sur une machine et pas sur l'autre, sans aucune erreur dans
+  le run de l'agent. Faites déclarer ses propriétés à une machine dans son
+  inventaire, réparez un inventaire qui ne part plus, puis trouvez et réglez
+  un désaccord entre deux groupes.
+criteria:
+  - id: baie-inventaire
+    label: "La propriété rack de web-01.lab vient de son inventaire, avec la valeur B12"
+  - id: groupe-baie
+    label: "Le groupe dynamique Baie B12 porte sur la propriété rack et contient web-01.lab seule"
+  - id: sous-groupe
+    label: "Le groupe dynamique Paiement Nord cite les deux groupes du départ"
+  - id: valeur-heritee
+    label: "web-01.lab hérite de logs-paiement.lab, et les deux groupes du départ sont inchangés"
+  - id: regle-appliquee
+    label: "La règle Journaux du datacenter arrive sur web-01.lab et y installe rsyslog"

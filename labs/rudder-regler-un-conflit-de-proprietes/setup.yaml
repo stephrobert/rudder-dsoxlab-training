@@ -1,0 +1,114 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab enregistrés,
+# acceptés et reconnus, aucun script dans /var/rudder/hooks.d. Deux groupes sans
+# lien donnent log_server à web-01.lab avec deux valeurs : ce node est en
+# conflit dès le départ. La règle « Journaux du datacenter », créée pendant le
+# conflit, installe rsyslog sur web-02.lab et n'arrive pas sur web-01.lab.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Retirer les scripts d'inventaire des agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Vider hooks.d et attendre que le serveur l'ait pris en compte
+      ansible.builtin.include_tasks: ../../shared/crochets-vierges.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
+- name: Vider les règles et les groupes, et ouvrir l'accès aux agents
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+- name: Retirer rsyslog des trois machines
+  hosts: lab_target:lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Purger les paquets et vérifier qu'aucune règle ne les remet
+      ansible.builtin.include_tasks: ../../shared/paquets-retires.yml
+      vars:
+        rudder_paquets_retires: [rsyslog]
+
+# Le conflit vient en dernier, sur des agents à jour : web-01.lab garde alors
+# des politiques sans rsyslog.
+- name: Poser le conflit et la règle qu'il bloque
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Créer la directive rsyslog
+      ansible.builtin.script: ../../shared/directive-paquet.py rsyslog
+      args:
+        executable: python3
+      changed_when: true
+
+    - name: Créer les deux groupes en conflit, puis la règle
+      ansible.builtin.script: ../../shared/conflit-proprietes.py rsyslog
+      args:
+        executable: python3
+      changed_when: true
+
+- name: Vérifier que la règle arrive sur web-02.lab
+  hosts: lab_demo
+  become: true
+  tasks:
+    - name: Lancer l'agent jusqu'à ce que rsyslog soit installé
+      ansible.builtin.shell: |
+        rudder agent run > /dev/null || true
+        dpkg-query -W -f '${db:Status-Abbrev}' rsyslog
+      register: rudder_rsyslog_demo
+      until: rudder_rsyslog_demo.stdout is match('ii')
+      retries: 18
+      delay: 10
+      changed_when: true
+
+- name: Vérifier qu'elle n'arrive pas sur web-01.lab
+  hosts: lab_agent
+  become: true
+  tasks:
+    - name: Lancer l'agent et chercher rsyslog
+      ansible.builtin.shell: |
+        rudder agent run > /dev/null || true
+        dpkg-query -W -f '${db:Status-Abbrev}' rsyslog 2> /dev/null || true
+      register: rudder_rsyslog_agent
+      changed_when: false
+      failed_when: rudder_rsyslog_agent.stdout is match('ii')
