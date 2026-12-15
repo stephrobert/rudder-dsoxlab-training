@@ -30,7 +30,7 @@ a les droits `sudo` sur les trois machines.
 2. Un groupe **dynamique** nommé `Baie B12`, dont le critère porte sur cette
    propriété. Il contient `web-01.lab`, et aucune autre machine.
 3. Un groupe **dynamique** nommé `Paiement Nord`, qui cite les groupes
-   `Datacenter Nord` et `Equipe paiement`.
+   `Equipe paiement` et `Datacenter Nord`.
 4. `web-01.lab` appartient à l'équipe paiement et doit envoyer ses journaux
    chez elle : la machine hérite de la propriété `log_server` avec la valeur
    `logs-paiement.lab`.

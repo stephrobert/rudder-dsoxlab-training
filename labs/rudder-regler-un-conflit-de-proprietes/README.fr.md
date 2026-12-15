@@ -163,10 +163,13 @@ précédent : objet **Properties**, attribut **Name=Value**, comparateur **=**.
 
 Chacun doit contenir `web-02.lab`. Enregistrez-les.
 
-Sur le groupe `Salle verte`, ouvrez l'onglet **Properties** et ajoutez la
-propriété `proxy`, de valeur `proxy-salle.lab`. Regardez ensuite l'onglet
-**Properties** de la machine `web-02.lab` : `proxy` y est, avec l'étiquette
-**inherited**. La machine en hérite.
+Sur le groupe `Salle verte`, ouvrez l'onglet **Properties**. Dans la ligne
+**Add a new property**, écrivez le nom `proxy` et la valeur
+`proxy-salle.lab`, puis cliquez sur le bouton vert **+**. La propriété est
+enregistrée aussitôt : le bouton **Save** du groupe ne sert pas ici.
+
+Regardez ensuite l'onglet **Properties** de la machine `web-02.lab` : `proxy`
+y est, avec l'étiquette **inherited**. La machine en hérite.
 
 **Prédiction :** vous allez donner aussi `proxy` au groupe `Etage 2`, avec la
 valeur `proxy-etage.lab`. Laquelle des deux valeurs la machine va-t-elle
@@ -191,7 +194,9 @@ CAUSE: Several faulty groups are not in a proper inheritance relation, faulty gr
 FIX: Define a new parent group for all these faulty groups and then manually define the order in which the overrides should be applied
 ```
 
-Rudder ne garde donc aucune des deux valeurs : il refuse de choisir.
+Rudder refuse donc de choisir. Le tableau affiche encore une des deux valeurs,
+mais ne vous y fiez pas : tant que le triangle rouge est là, Rudder ne
+l'utilise pas.
 
 **Question :** tant que ce conflit dure, que devient une nouvelle règle qui
 vise `web-02.lab` ?
