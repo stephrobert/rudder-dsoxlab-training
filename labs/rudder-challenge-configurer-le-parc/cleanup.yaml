@@ -20,10 +20,21 @@
       register: rudder_groupes_vierges
       changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
 
-    - name: Retirer le modèle déposé sur le serveur
+    # Le nom du modèle est libre : on le reconnaît à la propriété qu'il cite.
+    - name: Chercher les modèles déposés sur le serveur
+      ansible.builtin.find:
+        paths: /var/rudder/configuration-repository/shared-files
+        recurse: true
+        contains: ".*(site_aide|/aide).*"
+      register: rudder_modeles
+
+    - name: Retirer les modèles déposés sur le serveur
       ansible.builtin.file:
-        path: /var/rudder/configuration-repository/shared-files/aide.conf
+        path: "{{ item.path }}"
         state: absent
+      loop: "{{ rudder_modeles.files }}"
+      loop_control:
+        label: "{{ item.path }}"
 
 # rudder.lab est compris : une règle qui vise toutes les machines y écrit aussi.
 - name: Retirer le fichier et le compte du portail des trois machines

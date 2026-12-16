@@ -37,6 +37,8 @@ a les droits `sudo` sur les trois machines.
 7. Si l'adresse change dans la propriété, le fichier et la réponse d'Apache
    changent aussi, sans autre intervention de votre part.
 
+N'installez rien à la main : c'est Rudder qui doit le faire.
+
 ## Les repères
 
 - Les deux propriétés à poser :
@@ -54,6 +56,10 @@ a les droits `sudo` sur les trois machines.
   Redirect "/aide" "https://aide-lyon.example.com/"
   ```
 
+- Selon l'ordre de vos directives, une commande peut échouer au premier run et
+  réussir au suivant. Lancez deux runs avant de chercher une erreur.
+- Le mot de passe de `nadia` peut rester verrouillé. Aucune clé SSH n'est
+  demandée.
 - Le site d'aide n'existe pas réellement. Seule la réponse d'Apache compte.
 
 ## Comment vous saurez que ça marche

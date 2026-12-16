@@ -38,6 +38,8 @@ has `sudo` rights on all three machines.
 7. If the address changes in the property, the file and the answer of Apache
    change too, without any other action from you.
 
+Install nothing by hand: Rudder must do it.
+
 ## Landmarks
 
 - The two properties to set:
@@ -55,6 +57,9 @@ has `sudo` rights on all three machines.
   Redirect "/aide" "https://aide-lyon.example.com/"
   ```
 
+- Depending on the order of your directives, a command can fail on the first run
+  and succeed on the next one. Do two runs before you look for a mistake.
+- The password of `nadia` can stay locked. No SSH key is required.
 - The help site does not really exist. Only the answer of Apache matters.
 
 ## How you will know it works
