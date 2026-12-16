@@ -13,12 +13,15 @@ labs, ce qui casse la progression déjà enregistrée des apprenants.
 
 ### Ajouté
 
-- Huit labs guidés sur Rudder 9.2.2 : installer le serveur, enregistrer un
+- Neuf labs guidés sur Rudder 9.2.2 : installer le serveur, enregistrer un
   agent, dépanner un agent muet, appliquer une première règle, cibler par
   groupe, régler un conflit de propriétés, gérer des utilisateurs, déployer un
-  fichier modèle.
+  fichier modèle, vérifier une machine sans la modifier.
 - `scripts/valider-labs.py`, qui joue chaque lab dans les deux sens et
   enregistre son verdict.
+- `dsoxlab reset` remet en marche un agent désactivé ou arrêté, dans tous les
+  labs.
+- La CI vérifie que la leçon de chaque lab répond en ligne.
 - La table des labs des README, générée par `scripts/gen_catalog.py`.
 - Les contrôles du dépôt : solutions chiffrées, secrets, indices, liens,
   écriture, verdicts commités à part.

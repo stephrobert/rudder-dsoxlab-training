@@ -7,7 +7,10 @@ cleanup des labs qui créent des règles. Il passe par l'API, comme l'apprenant 
 - toute directive non système est supprimée ;
 - toute règle non système est supprimée, sauf « Global configuration for all
   nodes », que Rudder crée à l'installation et ne recrée jamais : elle est
-  gardée, vidée de ses directives et réactivée, comme sur un serveur neuf.
+  gardée, vidée de ses directives et réactivée, comme sur un serveur neuf ;
+- les modes Audit et Enforce reviennent à leur valeur d'origine : Enforce pour
+  tout le serveur, modifiable node par node, et aucun node réglé à part. Un node
+  resté en Audit empêcherait le lab suivant d'appliquer quoi que ce soit.
 
 Dernière ligne de la sortie : `changed=<nombre d'objets touchés>`, que la tâche
 Ansible lit pour dire si elle a changé quelque chose.
@@ -26,6 +29,8 @@ JETON = "/var/rudder/run/api-token-header"
 # Le même témoin que shared/serveur-present.yml.
 COMPTES = "/opt/rudder/etc/webapp/rudder-users.xml"
 REGLE_GLOBALE = "Global configuration for all nodes"
+# La surcharge d'abord : interdite, elle rend le mode d'un node sans effet.
+MODES = {"global_policy_mode_overridable": True, "global_policy_mode": "enforce"}
 
 
 def _entete() -> tuple[str, str]:
@@ -52,6 +57,22 @@ def _appel(methode: str, chemin: str, corps: dict | None = None) -> dict:
     return resultat
 
 
+def _modes_par_defaut() -> int:
+    touches = 0
+    reglages = _appel("GET", "/settings")["data"]["settings"]
+    for nom, valeur in MODES.items():
+        if reglages.get(nom) != valeur:
+            _appel("POST", f"/settings/{nom}", {"value": valeur})
+            print(f"réglage remis : {nom} = {valeur}")
+            touches += 1
+    for node in _appel("GET", "/nodes?include=minimal,policyMode")["data"]["nodes"]:
+        if node.get("policyMode", "default") != "default" and node["id"] != "root":
+            _appel("POST", f"/nodes/{node['id']}", {"policyMode": "default"})
+            print(f"mode du node remis : {node['hostname']}")
+            touches += 1
+    return touches
+
+
 def main() -> int:
     touches = 0
     if not os.path.exists(COMPTES):
@@ -76,6 +97,7 @@ def main() -> int:
         _appel("DELETE", f"/directives/{directive['id']}")
         print(f"directive supprimée : {directive['displayName']}")
         touches += 1
+    touches += _modes_par_defaut()
     print(f"changed={touches}")
     return 0
 

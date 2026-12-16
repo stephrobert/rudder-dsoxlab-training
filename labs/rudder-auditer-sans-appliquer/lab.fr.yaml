@@ -1,0 +1,15 @@
+title: "Vérifier une machine sans la modifier : Audit et Enforce"
+description: |
+  Une règle est prête, et elle doit corriger une machine sans toucher à l'autre.
+  Passez une directive en Audit, lisez l'écart qu'elle signale, appliquez-la sur
+  une seule machine, puis trouvez quel mode l'emporte quand deux réglages se
+  contredisent.
+criteria:
+  - id: intact
+    label: "web-02.lab est vérifiée, et son fichier n'a pas changé"
+  - id: ecart
+    label: "Le serveur montre l'écart de web-02.lab"
+  - id: corrige
+    label: "web-01.lab garde 30 jours, même après une retouche à la main"
+  - id: protegee
+    label: "La directive reste en Enforce, et web-02.lab est quand même seulement vérifiée"
