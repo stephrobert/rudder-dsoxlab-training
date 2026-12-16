@@ -1,0 +1,65 @@
+---
+# Joué par `dsoxlab clean` : retire ce que le cours et le challenge ont créé,
+# même si le challenge est abandonné juste après ~/challenge.sh. L'agent
+# retrouve d'abord la bonne adresse : sans elle, il ne recevrait jamais les
+# politiques sans la règle, et un run remettrait les fichiers et le paquet.
+- name: Retirer les règles, les directives et les groupes
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_compte_session: "{{ ansible_user | default('ansible') }}"
+  tasks:
+    - name: Retirer les règles et les directives, remettre les modes d'origine
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer la trace et les scripts du lab
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/lib/rudder-lab/challenge-non-conformite
+        - /var/lib/rudder-lab/compte-de-session
+        - /usr/local/lib/rudder-lab
+        - "/home/{{ rudder_compte_session }}/exercice-4.sh"
+        - "/home/{{ rudder_compte_session }}/exercice-5.sh"
+        - "/home/{{ rudder_compte_session }}/challenge.sh"
+
+- name: Remettre les agents en état
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Réactiver un agent désactivé ou arrêté
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Vérifier l'adresse du serveur que vise l'agent
+      ansible.builtin.include_tasks: ../../shared/adresse-du-serveur.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+    - name: Retirer les fichiers du lab
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/portail.conf
+          - /etc/portail-accueil.txt
+          - /etc/accueil-web.txt
+          - /etc/limites-web.conf
+
+    - name: Retirer les paquets du lab
+      ansible.builtin.include_tasks: ../../shared/paquets-retires.yml
+      vars:
+        rudder_paquets_retires:
+          - pv
+          - ncdu

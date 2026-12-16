@@ -1,0 +1,72 @@
+id: rudder-diagnostiquer-une-non-conformite
+title: "Find out why a rule is below 100%"
+level: r1
+section: r1
+difficulty: intermediate
+description: |
+  Two unrelated faults lower the compliance of the same rule. Find each cause
+  from the server, then from the machine, and bring the rule back to 100%
+  without removing or bypassing anything.
+skills:
+  - compliance
+  - troubleshooting
+  - agent-run
+  - exceptions
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/
+lab_type: lab
+estimated_time: 80m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: paquet
+    label: "The directive asks for the right package"
+    tests:
+      - test_la_directive_demande_le_bon_paquet
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/
+  - id: installe
+    label: "pv is installed by Rudder on both servers"
+    tests:
+      - test_le_paquet_est_installe_sur_web_01
+      - test_le_paquet_est_installe_sur_web_02
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/
+  - id: rapports
+    label: "Both machines report to the server"
+    tests:
+      - test_les_deux_machines_rendent_compte
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/
+  - id: conforme
+    label: "The rule is at 100%"
+    tests:
+      - test_la_regle_est_a_cent_pour_cent
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/
+  - id: intact
+    label: "Nothing was removed or bypassed"
+    tests:
+      - test_rien_n_est_retire_de_la_regle
+      - test_rudder_corrige_toujours_les_deux_machines
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/
+
+feedback: full

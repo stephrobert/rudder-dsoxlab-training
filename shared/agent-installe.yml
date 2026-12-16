@@ -10,6 +10,9 @@
 - name: Réactiver un agent désactivé ou arrêté
   ansible.builtin.include_tasks: agent-actif.yml
 
+- name: Vérifier l'adresse du serveur que vise l'agent
+  ansible.builtin.include_tasks: adresse-du-serveur.yml
+
 - name: Relever les paquets installés
   ansible.builtin.package_facts:
 

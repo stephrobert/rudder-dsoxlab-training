@@ -1,0 +1,39 @@
+---
+# Un agent qui vise une autre adresse que celle du serveur ne rend plus compte.
+# Un lab pose cette panne : abandonné en route, il laisserait un agent muet au
+# lab suivant. On lit donc l'adresse, et on la rétablit si elle est fausse.
+# Attend `rudder_serveur` (nom d'inventaire) et `rudder_serveur_ip`. Le nom et
+# l'adresse conviennent tous les deux. Ne fait rien si l'agent n'est pas
+# installé.
+- name: Lire l'adresse du serveur que vise l'agent
+  ansible.builtin.command: cat /opt/rudder/etc/policy_server.dat
+  register: rudder_adresse_visee
+  changed_when: false
+  failed_when: false
+
+- name: Rétablir l'adresse du serveur
+  when:
+    - rudder_adresse_visee.rc == 0
+    - rudder_adresse_visee.stdout | trim not in [rudder_serveur, rudder_serveur_ip]
+  block:
+    - name: Désigner de nouveau le serveur
+      ansible.builtin.command:
+        argv: [rudder, agent, policy-server, "{{ rudder_serveur_ip }}"]
+      changed_when: true
+
+    # Sans ce reset, la ligne Update du run reste en erreur plus de deux
+    # minutes après le retour de la bonne adresse (relevé sur 9.2.2).
+    - name: Oublier les échecs de mise à jour
+      ansible.builtin.command: rudder agent reset
+      changed_when: true
+
+    - name: Vérifier que l'agent rend compte
+      ansible.builtin.command: rudder agent run
+      register: rudder_run_retabli
+      until: >-
+        'Reports sent' in rudder_run_retabli.stdout
+        and not (rudder_run_retabli.stdout is search('Common\s+Update\s+Cannot'))
+      retries: 30
+      delay: 10
+      changed_when: true
+      failed_when: false
