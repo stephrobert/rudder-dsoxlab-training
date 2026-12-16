@@ -108,6 +108,13 @@
           - /etc/nginx/conf.d/equipe.conf
           - /etc/nginx/conf.d/datacenter.conf
 
+    # Apache vient du lab rudder-challenge-configurer-le-parc. S'il reste, il
+    # garde le port 80 et nginx ne démarre pas.
+    - name: Purger Apache et vérifier qu'aucune règle ne le remet
+      ansible.builtin.include_tasks: ../../shared/paquets-retires.yml
+      vars:
+        rudder_paquets_retires: [apache2, apache2-bin, apache2-data, apache2-utils]
+
     - name: Installer nginx
       ansible.builtin.apt:
         name: nginx

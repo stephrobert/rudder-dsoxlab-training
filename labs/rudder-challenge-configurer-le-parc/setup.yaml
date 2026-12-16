@@ -67,14 +67,16 @@
         rudder_groupes_unix_retires: [portail]
 
 # Les agents seulement : sur rudder.lab, Apache sert l'interface de Rudder.
-- name: Retirer Apache des agents
+# nginx vient du lab rudder-deployer-un-fichier-modele. S'il reste, il garde le
+# port 80 et Apache ne démarre pas.
+- name: Retirer Apache et nginx des agents
   hosts: lab_agent:lab_demo
   become: true
   tasks:
-    - name: Purger Apache et vérifier qu'aucune règle ne le remet
+    - name: Purger Apache et nginx, et vérifier qu'aucune règle ne les remet
       ansible.builtin.include_tasks: ../../shared/paquets-retires.yml
       vars:
-        rudder_paquets_retires: [apache2, apache2-bin, apache2-data, apache2-utils]
+        rudder_paquets_retires: [apache2, apache2-bin, apache2-data, apache2-utils, nginx, nginx-common]
 
     - name: Retirer le dossier de configuration laissé par la purge
       ansible.builtin.file:

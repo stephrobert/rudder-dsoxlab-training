@@ -16,7 +16,7 @@ skills:
   - configuration-files
 distros:
   - debian13
-doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/challenge-configurer-le-parc/
 lab_type: challenge
 estimated_time: 60m
 
@@ -49,7 +49,7 @@ criteria:
     tests:
       - test_apache_tourne_sur_le_portail
     lessons:
-      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
   - id: compte
     label: "The account nadia exists, with portail as its primary group"
     tests:

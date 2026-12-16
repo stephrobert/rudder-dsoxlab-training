@@ -222,9 +222,11 @@ def test_les_autres_machines_n_ont_rien_recu(host, portail, autre, runs_forces):
             trouves.append(f"{nom} : {FICHIER}")
     assert not trouves, message(
         en=f"Other machines received a part of the portal: {trouves}. Which machines does your "
-        "rule target? Rudder does not remove what it has already set up: clean these machines by hand.",
+        "rule target? Fix that first, otherwise the agent puts everything back on the next run. Then clean "
+        "these machines by hand: Rudder does not remove what it has already set up.",
         fr=f"D'autres machines ont reçu une partie du portail : {trouves}. Quelles machines votre "
-        "règle vise-t-elle ? Rudder ne retire pas ce qu'il a déjà posé : nettoyez ces machines à la main.",
+        "règle vise-t-elle ? Corrigez d'abord ce point, sinon l'agent remet tout au run suivant. Nettoyez "
+        "ensuite ces machines à la main : Rudder ne retire pas ce qu'il a déjà posé.",
     )
 
 
