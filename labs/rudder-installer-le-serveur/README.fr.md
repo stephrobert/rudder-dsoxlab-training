@@ -365,8 +365,9 @@ Password: User 'formation' added, restarting the Rudder server
 ```
 
 `restarting` est à prendre au pied de la lettre : la commande redémarre
-`rudder-jetty` pour qu'il relise le fichier des comptes. Pendant quelques
-secondes, l'interface ne répond plus.
+`rudder-jetty` pour qu'il relise le fichier des comptes. Pendant ce
+redémarrage, l'interface ne répond plus. Comptez jusqu'à une trentaine de
+secondes.
 
 Si la commande affiche `Job for rudder-jetty.service failed`, votre compte est
 bien créé : seul le redémarrage a échoué, ce qui arrive parfois avec cette
@@ -461,7 +462,8 @@ arrêté ? Lancez-la.
 ```
 
 Redémarrez le service, puis vérifiez que `curl` rend `200`. Le démarrage
-prend une dizaine de secondes : un `503` juste après n'est pas une erreur.
+peut prendre une trentaine de secondes : un `503` juste après n'est pas une
+erreur.
 
 Sans vous, la panne n'aurait pas duré : l'agent du serveur vérifie à chaque
 run que `rudder-jetty` tourne, et le relance s'il est arrêté.

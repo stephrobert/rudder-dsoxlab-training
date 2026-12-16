@@ -354,8 +354,8 @@ Password: User 'formation' added, restarting the Rudder server
 ```
 
 Take `restarting` literally: the command restarts `rudder-jetty` so that it
-reads the account file again. For a few seconds, the interface does not
-answer.
+reads the account file again. During that restart, the interface does not
+answer. Allow up to about thirty seconds.
 
 If the command prints `Job for rudder-jetty.service failed`, your account does
 exist: only the restart failed, which sometimes happens with this version. Do
@@ -448,7 +448,7 @@ Run the `curl` command of exercise 4 again.
 ```
 
 Restart the service, then check that `curl` returns `200`. Startup takes
-about ten seconds: a `503` right after is not an error.
+up to about thirty seconds: a `503` right after is not an error.
 
 Without you, the outage would not have lasted: at every run, the server's
 agent checks that `rudder-jetty` is running, and restarts it if it is
