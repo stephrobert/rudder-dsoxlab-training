@@ -4,76 +4,82 @@
 # serveur alors que son agent a été désinstallé, que agent-vierge.yml ne
 # retrouve plus faute d'uuid sur la machine.
 # À jouer sur le serveur.
-- name: Lister les nodes acceptés
-  ansible.builtin.command:
-    argv:
-      - curl
-      - -k
-      - -s
-      - -f
-      - -H
-      - "@/var/rudder/run/api-token-header"
-      - "https://localhost/rudder/api/latest/nodes?include=minimal"
-  register: rudder_nodes_acceptes
-  # Vu échouer une fois (curl -f, code non nul) sur un serveur fraîchement
-  # réinstallé, alors que l'API venait de répondre : on réessaie.
-  until: rudder_nodes_acceptes.rc == 0
-  retries: 30
-  delay: 10
-  changed_when: false
+- name: Chercher le serveur Rudder
+  ansible.builtin.include_tasks: serveur-present.yml
 
-- name: Lister les nodes en attente
-  ansible.builtin.command:
-    argv:
-      - curl
-      - -k
-      - -s
-      - -f
-      - -H
-      - "@/var/rudder/run/api-token-header"
-      - "https://localhost/rudder/api/latest/nodes/pending?include=minimal"
-  register: rudder_nodes_en_attente
-  # Vu échouer une fois (curl -f, code non nul) sur un serveur fraîchement
-  # réinstallé, alors que l'API venait de répondre : on réessaie.
-  until: rudder_nodes_en_attente.rc == 0
-  retries: 30
-  delay: 10
-  changed_when: false
+- name: Retirer les nodes, si le serveur est installé
+  when: rudder_serveur_present.stat.exists
+  block:
+    - name: Lister les nodes acceptés
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - "https://localhost/rudder/api/latest/nodes?include=minimal"
+      register: rudder_nodes_acceptes
+      # Vu échouer une fois (curl -f, code non nul) sur un serveur fraîchement
+      # réinstallé, alors que l'API venait de répondre : on réessaie.
+      until: rudder_nodes_acceptes.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
 
-- name: Supprimer les nodes acceptés autres que le serveur
-  ansible.builtin.command:
-    argv:
-      - curl
-      - -k
-      - -s
-      - -f
-      - -X
-      - DELETE
-      - -H
-      - "@/var/rudder/run/api-token-header"
-      - "https://localhost/rudder/api/latest/nodes/{{ item.id }}"
-  loop: "{{ (rudder_nodes_acceptes.stdout | from_json).data.nodes | rejectattr('id', 'equalto', 'root') | list }}"
-  loop_control:
-    label: "{{ item.hostname }}"
-  changed_when: true
+    - name: Lister les nodes en attente
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - "https://localhost/rudder/api/latest/nodes/pending?include=minimal"
+      register: rudder_nodes_en_attente
+      # Vu échouer une fois (curl -f, code non nul) sur un serveur fraîchement
+      # réinstallé, alors que l'API venait de répondre : on réessaie.
+      until: rudder_nodes_en_attente.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
 
-- name: Refuser les nodes en attente
-  ansible.builtin.command:
-    argv:
-      - curl
-      - -k
-      - -s
-      - -f
-      - -X
-      - POST
-      - -H
-      - "@/var/rudder/run/api-token-header"
-      - -H
-      - "Content-Type: application/json"
-      - --data
-      - '{"status":"refused"}'
-      - "https://localhost/rudder/api/latest/nodes/pending/{{ item.id }}"
-  loop: "{{ (rudder_nodes_en_attente.stdout | from_json).data.nodes }}"
-  loop_control:
-    label: "{{ item.hostname }}"
-  changed_when: true
+    - name: Supprimer les nodes acceptés autres que le serveur
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -X
+          - DELETE
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - "https://localhost/rudder/api/latest/nodes/{{ item.id }}"
+      loop: "{{ (rudder_nodes_acceptes.stdout | from_json).data.nodes | rejectattr('id', 'equalto', 'root') | list }}"
+      loop_control:
+        label: "{{ item.hostname }}"
+      changed_when: true
+
+    - name: Refuser les nodes en attente
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -X
+          - POST
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - -H
+          - "Content-Type: application/json"
+          - --data
+          - '{"status":"refused"}'
+          - "https://localhost/rudder/api/latest/nodes/pending/{{ item.id }}"
+      loop: "{{ (rudder_nodes_en_attente.stdout | from_json).data.nodes }}"
+      loop_control:
+        label: "{{ item.hostname }}"
+      changed_when: true

@@ -10,7 +10,11 @@
     - name: Charger les versions du catalogue
       ansible.builtin.include_vars: ../../shared/versions.yml
 
+    - name: Chercher le serveur Rudder
+      ansible.builtin.include_tasks: ../../shared/serveur-present.yml
+
     - name: Rétablir les réseaux autorisés du catalogue
+      when: rudder_serveur_present.stat.exists
       ansible.builtin.include_tasks: ../../shared/reseaux-autorises.yml
       vars:
         rudder_reseaux: ["{{ rudder_reseau_agents }}"]
@@ -32,7 +36,13 @@
       vars:
         rudder_serveur: "{{ groups['lab_target'] | first }}"
 
+    - name: Chercher le serveur Rudder
+      ansible.builtin.include_tasks: ../../shared/serveur-present.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
     - name: Réenregistrer l'agent
+      when: rudder_serveur_present.stat.exists
       ansible.builtin.include_tasks: ../../shared/agent-installe.yml
       vars:
         rudder_serveur: "{{ groups['lab_target'] | first }}"

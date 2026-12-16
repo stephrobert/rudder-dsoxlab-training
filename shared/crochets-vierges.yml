@@ -19,31 +19,38 @@
   loop_control:
     label: "{{ item.path }}"
 
+- name: Chercher le serveur Rudder
+  ansible.builtin.include_tasks: serveur-present.yml
+
 - name: Lire l'identifiant de l'agent
   ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
   register: rudder_crochets_uuid
   changed_when: false
+  failed_when: false
 
-- name: Envoyer un inventaire sans ces propriétés
-  ansible.builtin.command: rudder agent inventory
-  changed_when: rudder_crochets.files | length > 0
+- name: Faire oublier ces propriétés, si l'agent et le serveur sont installés
+  when: rudder_serveur_present.stat.exists and rudder_crochets_uuid.rc == 0
+  block:
+    - name: Envoyer un inventaire sans ces propriétés
+      ansible.builtin.command: rudder agent inventory
+      changed_when: rudder_crochets.files | length > 0
 
-- name: Attendre que le serveur ait oublié ces propriétés
-  ansible.builtin.command:
-    argv:
-      - curl
-      - -k
-      - -s
-      - -f
-      - -H
-      - "@/var/rudder/run/api-token-header"
-      - "https://localhost/rudder/api/latest/nodes/{{ rudder_crochets_uuid.stdout | trim }}?include=properties"
-  delegate_to: "{{ rudder_serveur }}"
-  register: rudder_crochets_node
-  until: >-
-    rudder_crochets_node.rc == 0 and
-    (rudder_crochets_node.stdout | from_json).data.nodes[0].properties
-    | selectattr('provider', 'defined') | selectattr('provider', 'equalto', 'inventory') | list | length == 0
-  retries: 30
-  delay: 5
-  changed_when: false
+    - name: Attendre que le serveur ait oublié ces propriétés
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - "https://localhost/rudder/api/latest/nodes/{{ rudder_crochets_uuid.stdout | trim }}?include=properties"
+      delegate_to: "{{ rudder_serveur }}"
+      register: rudder_crochets_node
+      until: >-
+        rudder_crochets_node.rc == 0 and
+        (rudder_crochets_node.stdout | from_json).data.nodes[0].properties
+        | selectattr('provider', 'defined') | selectattr('provider', 'equalto', 'inventory') | list | length == 0
+      retries: 30
+      delay: 5
+      changed_when: false

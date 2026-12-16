@@ -1,0 +1,12 @@
+---
+# Dit si le serveur Rudder est installé, dans `rudder_serveur_present.stat.exists`.
+# Le premier lab le désinstalle à chaque départ : après son `dsoxlab reset`, un
+# nettoyage qui interroge l'API attendrait un serveur qui n'existe plus. Sans
+# serveur, il n'y a ni règle, ni groupe, ni node à retirer.
+# Un serveur installé mais en panne n'est pas « absent » : le nettoyage échoue.
+# Depuis un agent, attend `rudder_serveur` : le nom d'inventaire du serveur.
+- name: Regarder si le serveur Rudder est installé
+  ansible.builtin.stat:
+    path: /opt/rudder/etc/webapp/rudder-users.xml
+  delegate_to: "{{ rudder_serveur | default(inventory_hostname) }}"
+  register: rudder_serveur_present
