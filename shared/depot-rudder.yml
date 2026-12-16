@@ -1,6 +1,14 @@
 ---
 # Déclare le dépôt officiel de Rudder, clé vérifiée, sur la machine courante.
 # Attend les variables de shared/versions.yml.
+# Une Debian minimale n'a pas gpg, dont la vérification de la clé a besoin.
+- name: Installer gnupg
+  ansible.builtin.apt:
+    name: gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
 - name: Télécharger la clé de signature du dépôt Rudder
   ansible.builtin.get_url:
     url: "{{ rudder_cle_url }}"
