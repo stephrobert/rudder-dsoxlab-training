@@ -1,0 +1,135 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab enregistrés,
+# acceptés et reconnus. nginx tourne sur les deux agents, avec sa
+# configuration d'origine. Chaque agent porte deux propriétés : `equipe` pour
+# le cours, `datacenter` pour le challenge. Un groupe, « Serveurs nginx »,
+# contient les deux agents. Aucune directive, aucune règle. Les deux modèles du
+# cours sont dans ~/modeles sur rudder.lab.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Vider les règles et les groupes, et préparer le modèle du cours
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_compte_session: "{{ ansible_user | default('ansible') }}"
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les fichiers du lab du serveur
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/nginx/conf.d/equipe.conf
+          - /etc/nginx/conf.d/datacenter.conf
+          - /var/rudder/configuration-repository/shared-files/equipe.conf
+          - /var/rudder/configuration-repository/shared-files/datacenter.conf
+
+    - name: Créer le dossier du modèle de départ
+      ansible.builtin.file:
+        path: "/home/{{ rudder_compte_session }}/modeles"
+        state: directory
+        owner: "{{ rudder_compte_session }}"
+        group: "{{ rudder_compte_session }}"
+        mode: "0755"
+
+    - name: Déposer le modèle de départ
+      ansible.builtin.copy:
+        dest: "/home/{{ rudder_compte_session }}/modeles/equipe.conf"
+        owner: "{{ rudder_compte_session }}"
+        group: "{{ rudder_compte_session }}"
+        mode: "0644"
+        content: |
+          server {
+              listen 8080;
+              return 200 "equipe A_COMPLETER\n";
+          }
+
+    # La faute est voulue : la propriété s'appelle `equipe`, pas `equipes`.
+    # L'exercice 6 du cours la fait chercher.
+    - name: Déposer la nouvelle version du modèle, avec sa faute
+      ansible.builtin.copy:
+        dest: "/home/{{ rudder_compte_session }}/modeles/equipe-v2.conf"
+        owner: "{{ rudder_compte_session }}"
+        group: "{{ rudder_compte_session }}"
+        mode: "0644"
+        content: !unsafe |
+          server {
+              listen 8080;
+              return 200 "page de l equipe {{{vars.node.properties.equipes}}}\n";
+          }
+
+- name: Amener nginx à sa configuration d'origine
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Retirer les fichiers du lab des agents
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/nginx/conf.d/equipe.conf
+          - /etc/nginx/conf.d/datacenter.conf
+
+    - name: Installer nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Relancer nginx sans les fichiers du lab
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: restarted
+        enabled: true
+
+- name: Fournir le groupe et les propriétés
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Poser les propriétés et créer le groupe
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Serveurs nginx"
+          {{ groups['lab_agent'] | first }}:equipe=stock,datacenter=paris
+          {{ groups['lab_demo'] | first }}:equipe=paiement,datacenter=lyon
+        executable: python3
+      changed_when: true

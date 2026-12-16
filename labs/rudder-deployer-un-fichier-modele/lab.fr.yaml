@@ -1,0 +1,20 @@
+title: "Déployer un fichier de configuration dont une valeur change selon la machine"
+description: |
+  Le même fichier de configuration doit arriver sur plusieurs machines, avec une
+  valeur qui dépend de la machine. Écrivez le fichier entier avec Rudder,
+  passez-le en modèle rempli par une propriété, relancez le service seulement
+  quand le fichier change, puis trouvez deux fautes que le taux de conformité ne
+  montre pas.
+criteria:
+  - id: valeur
+    label: "Chaque agent a le fichier, avec la valeur de sa propre propriété"
+  - id: service
+    label: "nginx répond avec la valeur de sa machine"
+  - id: derive
+    label: "Un fichier retouché à la main est remis au run suivant"
+  - id: relance
+    label: "nginx est relancé quand Rudder change le fichier"
+  - id: pas-ailleurs
+    label: "Le fichier n'existe pas sur rudder.lab"
+  - id: conformite
+    label: "La règle est conforme à 100 %"
