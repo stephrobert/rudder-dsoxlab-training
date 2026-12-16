@@ -16,6 +16,7 @@ import json
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import yaml
@@ -26,6 +27,7 @@ VERSIONS = yaml.safe_load(
     (Path(__file__).resolve().parents[4] / "shared" / "versions.yml").read_text(encoding="utf-8")
 )
 PAQUET = VERSIONS["rudder_paquet"]
+DEPOT = "repository.rudder.io"
 AGENT = "web-01.lab"
 DEMO = "web-02.lab"
 SERVEUR = "rudder.lab"
@@ -97,7 +99,7 @@ def test_l_agent_vient_du_depot_officiel(agent):
         en=f"rudder-agent is in version {paquet.version} on {AGENT}, the lab targets {PAQUET}, the version of the server.",
         fr=f"rudder-agent est en version {paquet.version} sur {AGENT}, le lab vise {PAQUET}, la version du serveur.",
     )
-    assert "repository.rudder.io" in _origines_de_la_version_installee(agent), message(
+    assert any(hote == DEPOT for hote in _hotes_de_la_version_installee(agent)), message(
         en=f"The rudder-agent installed on {AGENT} does not come from repository.rudder.io: "
         "`apt policy rudder-agent` shows where it comes from.",
         fr=f"Le rudder-agent installé sur {AGENT} ne vient pas de repository.rudder.io : "
@@ -105,18 +107,20 @@ def test_l_agent_vient_du_depot_officiel(agent):
     )
 
 
-def _origines_de_la_version_installee(machine) -> str:
-    """Les sources APT listées sous la version marquée *** par `apt-cache policy`."""
-    origines: list[str] = []
+def _hotes_de_la_version_installee(machine) -> list[str]:
+    """Les serveurs APT listés sous la version marquée *** par `apt-cache policy`."""
+    hotes: list[str] = []
     dans_le_bloc = False
     for ligne in machine.run("apt-cache policy rudder-agent").stdout.splitlines():
         if ligne.startswith(" *** "):
             dans_le_bloc = True
         elif dans_le_bloc and ligne.startswith("        "):
-            origines.append(ligne.strip())
+            # `500 http://serveur/chemin suite/composant …` ; le fichier local
+            # /var/lib/dpkg/status n'a pas de nom de serveur.
+            hotes += [h for mot in ligne.split() if (h := urlsplit(mot).hostname)]
         elif dans_le_bloc:
             break
-    return "\n".join(origines)
+    return hotes
 
 
 # ----------------------------------------------------------------------

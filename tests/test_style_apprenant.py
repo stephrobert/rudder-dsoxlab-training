@@ -42,7 +42,9 @@ def _sans_titres(texte: str) -> str:
 
 #: `challenge/work` est le brouillon de l'apprenant : il n'est pas du catalogue.
 def _hors_du_brouillon(fichier: Path) -> bool:
-    return "work" not in fichier.parts or "challenge" not in fichier.parts
+    # Chemin relatif au dépôt : sur GitHub, il est cloné sous /home/runner/work/.
+    parties = fichier.relative_to(RACINE).parts
+    return "work" not in parties or "challenge" not in parties
 
 
 def _fichiers_lus() -> list[Path]:
