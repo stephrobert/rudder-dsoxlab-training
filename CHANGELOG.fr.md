@@ -25,3 +25,9 @@ labs, ce qui casse la progression déjà enregistrée des apprenants.
 - La table des labs des README, générée par `scripts/gen_catalog.py`.
 - Les contrôles du dépôt : solutions chiffrées, secrets, indices, liens,
   écriture, verdicts commités à part.
+
+### Corrigé
+
+- L'installation de Rudder par les labs échouait sur une Debian minimale quand
+  l'apprenant n'avait pas commencé par le premier lab : la recette lisait
+  l'empreinte de la clé avec `gpg` sans installer `gnupg`.

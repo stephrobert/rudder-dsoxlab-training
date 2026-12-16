@@ -112,3 +112,28 @@ def test_le_catalogue_est_verifie_au_push() -> None:
     assert "gen_catalog.py --check" in entrees, (
         "Aucun hook ne vérifie la fraîcheur du catalogue des README."
     )
+
+
+def test_gnupg_est_installe_avant_la_lecture_de_la_cle() -> None:
+    """Une Debian minimale n'a pas `gpg` : la recette doit l'apporter.
+
+    Sans cette tâche, tout lab joué sans être passé par le premier échoue
+    à la lecture de l'empreinte, avec « No such file or directory ».
+    """
+    taches = yaml.safe_load(
+        (RACINE / "shared" / "depot-rudder.yml").read_text(encoding="utf-8")
+    )
+    appels = [
+        i
+        for i, t in enumerate(taches)
+        if "gpg" in t.get("ansible.builtin.command", {}).get("argv", [])
+    ]
+    installations = [
+        i
+        for i, t in enumerate(taches)
+        if "gnupg" in str(t.get("ansible.builtin.apt", {}).get("name", ""))
+    ]
+    assert appels, "depot-rudder.yml n'appelle plus gpg : ce test est à revoir"
+    assert installations and installations[0] < appels[0], (
+        "depot-rudder.yml appelle gpg sans installer gnupg avant"
+    )
