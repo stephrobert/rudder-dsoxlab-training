@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Crée une directive Packages qui veut un paquet présent, rattachée à aucune règle.
+"""Crée une directive Packages qui veut un paquet présent.
 
-Usage : directive-paquet.py PAQUET. Joué en root sur le serveur, par
+Usage : directive-paquet.py PAQUET [NOM REGLE]. Joué en root sur le serveur, par
 `ansible.builtin.script`, après regles-vierges.py : il crée sans regarder
-l'existant. La directive porte le nom du paquet.
+l'existant. Sans NOM ni REGLE, la directive porte le nom du paquet et n'est
+rattachée à aucune règle. Avec eux, elle s'ajoute à la règle, qui doit exister.
 """
 
 from __future__ import annotations
@@ -27,12 +28,32 @@ def _section(nom: str, variables: dict[str, str], sous: list[dict] | None = None
     }
 
 
+def _appel(methode: str, chemin: str, corps: dict | None = None) -> dict:
+    with open(JETON, encoding="utf-8") as f:
+        nom, _, valeur = f.read().strip().partition(":")
+    requete = urllib.request.Request(f"{API}{chemin}", method=methode)
+    requete.add_header(nom.strip(), valeur.strip())
+    donnees = None
+    if corps is not None:
+        requete.add_header("Content-Type", "application/json")
+        donnees = json.dumps(corps).encode("utf-8")
+    contexte = ssl.create_default_context()
+    contexte.check_hostname = False
+    contexte.verify_mode = ssl.CERT_NONE
+    with urllib.request.urlopen(requete, data=donnees, context=contexte, timeout=60) as reponse:
+        resultat = json.load(reponse)
+    if resultat.get("result") != "success":
+        raise SystemExit(f"{methode} {chemin} : {resultat.get('errorDetails', resultat)}")
+    return resultat["data"]
+
+
 def main() -> int:
     paquet = sys.argv[1]
+    nom, nom_regle = sys.argv[2:4] if len(sys.argv) > 2 else (paquet, None)
     corps = {
         "techniqueName": "packageManagement",
         "techniqueVersion": "1.3",
-        "displayName": paquet,
+        "displayName": nom,
         "parameters": {"section": {"name": "sections", "sections": [
             _section("Package", {"PACKAGE_LIST": paquet, "PACKAGE_STATE": "present"}, [
                 _section("Package version", {"PACKAGE_VERSION": "any", "PACKAGE_VERSION_SPECIFIC": ""}),
@@ -45,20 +66,12 @@ def main() -> int:
             ]),
         ]}},
     }
-    with open(JETON, encoding="utf-8") as f:
-        nom, _, valeur = f.read().strip().partition(":")
-    requete = urllib.request.Request(
-        f"{API}/directives", method="PUT", data=json.dumps(corps).encode("utf-8"),
-        headers={nom.strip(): valeur.strip(), "Content-Type": "application/json"},
-    )
-    contexte = ssl.create_default_context()
-    contexte.check_hostname = False
-    contexte.verify_mode = ssl.CERT_NONE
-    with urllib.request.urlopen(requete, context=contexte, timeout=60) as reponse:
-        resultat = json.load(reponse)
-    if resultat.get("result") != "success":
-        raise SystemExit(f"création de la directive {paquet} : {resultat.get('errorDetails', resultat)}")
-    print(f"directive créée : {paquet}")
+    directive = _appel("PUT", "/directives", corps)["directives"][0]["id"]
+    print(f"directive créée : {nom}")
+    if nom_regle:
+        regle = next(r for r in _appel("GET", "/rules")["rules"] if r["displayName"] == nom_regle)
+        _appel("POST", f"/rules/{regle['id']}", {"directives": [*regle["directives"], directive]})
+        print(f"ajoutée à la règle : {nom_regle}")
     return 0
 
 

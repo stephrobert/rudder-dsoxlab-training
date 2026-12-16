@@ -1,0 +1,153 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab enregistrés,
+# acceptés, activés, sur la bonne adresse de serveur. Le groupe « Serveurs web »
+# contient les deux agents. La règle du challenge, « Outils du portail »,
+# existe avec ses trois directives justes, mais elle est désactivée.
+# Les pannes ne sont pas posées ici : l'apprenant lance lui-même les scripts
+# déposés dans son dossier personnel, sur rudder.lab.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Vider les règles, les groupes et les modes
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives, remettre les modes d'origine
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+# `pv` part après le retour de la bonne adresse : la purge attend que l'agent
+# reçoive de nouveau les politiques du serveur.
+- name: Retirer des agents ce qu'un passage précédent a laissé
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Retirer les fichiers du lab
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/portail.conf
+          - /etc/portail-accueil.txt
+          - /etc/accueil-web.txt
+          - /etc/limites-web.conf
+
+    - name: Retirer les paquets du lab
+      ansible.builtin.include_tasks: ../../shared/paquets-retires.yml
+      vars:
+        rudder_paquets_retires:
+          - pv
+          - ncdu
+
+- name: Fournir le groupe, la règle désactivée et les scripts
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_compte_session: "{{ ansible_user | default('ansible') }}"
+  tasks:
+    - name: Créer le groupe des deux agents
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Serveurs web"
+          {{ groups['lab_agent'] | first }}:usage=portail
+          {{ groups['lab_demo'] | first }}:usage=portail
+        executable: python3
+      changed_when: true
+
+    - name: Créer les deux directives de fichiers et la règle désactivée
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "{{ item.nom }}" "Outils du portail"
+          "Serveurs web" {{ item.chemin }} {{ item.contenu | b64encode }}
+        executable: python3
+      loop:
+        - {nom: "reglage portail", chemin: /etc/portail.conf, contenu: "port = 8080\n"}
+        - {nom: "accueil portail", chemin: /etc/portail-accueil.txt, contenu: "Bienvenue sur le portail\n"}
+      loop_control:
+        label: "{{ item.nom }}"
+      changed_when: true
+
+    - name: Ajouter la directive du paquet à la règle
+      ansible.builtin.script:
+        cmd: ../../shared/directive-paquet.py pv "outil portail" "Outils du portail"
+        executable: python3
+      changed_when: true
+
+    - name: Créer les répertoires du lab
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - /var/lib/rudder-lab
+        - /usr/local/lib/rudder-lab
+
+    - name: Effacer la trace d'un challenge précédent
+      ansible.builtin.file:
+        path: /var/lib/rudder-lab/challenge-non-conformite
+        state: absent
+
+    - name: Noter le compte de la session
+      ansible.builtin.copy:
+        dest: /var/lib/rudder-lab/compte-de-session
+        content: "{{ rudder_compte_session }}\n"
+        mode: "0644"
+
+    - name: Déposer le programme des pannes
+      ansible.builtin.copy:
+        src: files/pannes.py
+        dest: /usr/local/lib/rudder-lab/pannes.py
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Déposer les scripts que l'apprenant lance
+      ansible.builtin.copy:
+        dest: "/home/{{ rudder_compte_session }}/{{ item }}.sh"
+        owner: "{{ rudder_compte_session }}"
+        group: "{{ rudder_compte_session }}"
+        mode: "0755"
+        content: |
+          #!/usr/bin/env bash
+          sudo python3 /usr/local/lib/rudder-lab/pannes.py {{ item }}
+      loop:
+        - exercice-4
+        - exercice-5
+        - challenge

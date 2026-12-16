@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Crée une directive File content en Enforce, et sa règle désactivée sur un groupe.
+"""Crée une directive File content en Enforce, dans une règle désactivée sur un groupe.
 
 Usage : regle-fichier.py DIRECTIVE REGLE GROUPE CHEMIN CONTENU_EN_BASE64.
 Joué en root sur le serveur, par `ansible.builtin.script`, après
 regles-vierges.py et groupe-des-agents.py : il crée sans regarder l'existant.
 Le mode Enforce est écrit sur la directive elle-même, il ne vient pas du
-réglage global. La règle désactivée n'envoie rien aux agents.
+réglage global. La règle désactivée n'envoie rien aux agents. Si une règle porte
+déjà ce nom, la directive s'y ajoute.
 """
 
 from __future__ import annotations
@@ -82,6 +83,11 @@ def main() -> int:
         "policyMode": "enforce",
         "parameters": _parametres(chemin, base64.b64decode(contenu).decode("utf-8")),
     })["directives"][0]["id"]
+    existante = next((r for r in _appel("GET", "/rules")["rules"] if r["displayName"] == nom_regle), None)
+    if existante:
+        _appel("POST", f"/rules/{existante['id']}", {"directives": [*existante["directives"], directive]})
+        print(f"directive créée : {nom} ; ajoutée à la règle : {nom_regle}")
+        return 0
     _appel("PUT", "/rules", {
         "displayName": nom_regle,
         "directives": [directive],

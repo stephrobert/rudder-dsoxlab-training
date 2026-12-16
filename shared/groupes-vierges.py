@@ -7,7 +7,8 @@ regles-vierges.py : Rudder refuse de supprimer un groupe qu'une règle vise.
 - tout groupe non système est supprimé ;
 - toute propriété posée à la main sur un node est retirée. Celles qu'un script
   d'inventaire fournit (`provider`) ne se retirent pas ici : c'est l'inventaire
-  suivant de l'agent qui les efface.
+  suivant de l'agent qui les efface ;
+- la note écrite dans le champ Documentation d'un node est effacée.
 
 Dernière ligne de la sortie : `changed=<nombre d'objets touchés>`.
 """
@@ -64,6 +65,11 @@ def main() -> int:
             _appel("POST", f"/nodes/{node['id']}", {"properties": [{"name": n, "value": ""} for n in noms]})
             print(f"propriétés retirées de {node['id']} : {', '.join(noms)}")
             touches += len(noms)
+        # L'API lit la note sous `description` et l'écrit sous `documentation`.
+        if node.get("description"):
+            _appel("POST", f"/nodes/{node['id']}", {"documentation": ""})
+            print(f"note effacée de {node['id']}")
+            touches += 1
     print(f"changed={touches}")
     return 0
 

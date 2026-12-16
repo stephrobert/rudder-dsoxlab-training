@@ -1,0 +1,16 @@
+title: "Trouver pourquoi une règle est sous 100 %"
+description: |
+  Deux pannes sans rapport font baisser la conformité de la même règle. Trouvez
+  chaque cause, depuis le serveur puis sur la machine, et ramenez la règle à
+  100 % sans rien supprimer ni contourner.
+criteria:
+  - id: paquet
+    label: "La directive demande le bon paquet"
+  - id: installe
+    label: "pv est installé par Rudder sur les deux serveurs"
+  - id: rapports
+    label: "Les deux machines rendent compte au serveur"
+  - id: conforme
+    label: "La règle est à 100 %"
+  - id: intact
+    label: "Rien n'est retiré ni contourné"
