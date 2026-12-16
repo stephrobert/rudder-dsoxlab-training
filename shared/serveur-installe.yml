@@ -19,6 +19,9 @@
         name: "rudder-server={{ rudder_paquet }}"
         state: present
 
+- name: Démarrer Jetty si l'installation l'a laissé arrêté
+  ansible.builtin.include_tasks: jetty-demarre.yml
+
 - name: Attendre que l'interface réponde
   ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/
   register: rudder_ui
@@ -32,6 +35,8 @@
   register: rudder_comptes
   changed_when: false
 
+# La commande écrit le compte, puis redémarre rudder-jetty. Si ce seul
+# redémarrage échoue, le compte existe : la tâche suivante relance le service.
 - name: Créer le compte {{ rudder_admin_compte }}
   ansible.builtin.command:
     argv:
@@ -43,7 +48,14 @@
       - -p
       - "{{ rudder_admin_mot_de_passe }}"
   when: ('name="' ~ rudder_admin_compte ~ '"') not in rudder_comptes.stdout
+  register: rudder_creation
   changed_when: true
+  failed_when: >-
+    rudder_creation.rc != 0
+    and 'rudder-jetty.service failed' not in rudder_creation.stderr
+
+- name: Démarrer Jetty si la création du compte l'a laissé arrêté
+  ansible.builtin.include_tasks: jetty-demarre.yml
 
 - name: Attendre l'interface après le redémarrage de rudder-jetty
   ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/

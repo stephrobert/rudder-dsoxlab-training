@@ -1,0 +1,14 @@
+---
+# rudder-jetty démarré, trois essais au plus. Ne fait rien quand il tourne.
+# Le paquet 9.2.2 livre un réglage vide (`extraClasspath`, dans rudder.xml) sur
+# lequel Jetty plante parfois au démarrage : 5 fois sur 150 au banc, 0 sur 300
+# sans ce réglage. Le script d'installation du paquet ignore cet échec, donc
+# rien d'autre ne relancerait le service.
+- name: Démarrer rudder-jetty
+  ansible.builtin.systemd_service:
+    name: rudder-jetty
+    state: started
+  register: rudder_jetty
+  until: rudder_jetty is succeeded
+  retries: 2
+  delay: 5
