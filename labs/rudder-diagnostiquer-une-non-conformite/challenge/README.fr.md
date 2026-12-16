@@ -58,7 +58,7 @@ sur les trois machines.
 
 ## Comment vous saurez que ça marche
 
-Dans l'interface, la règle est verte, à 100 %, sans aucune part grise. Sur
+Dans l'interface, la règle est turquoise, à 100 %, sans aucune part grise. Sur
 chaque agent, le run se termine par `Reports sent.` et n'affiche aucune ligne en
 `error` :
 
