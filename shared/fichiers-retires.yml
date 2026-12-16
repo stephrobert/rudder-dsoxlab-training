@@ -1,0 +1,20 @@
+---
+# Retire d'une machine les fichiers (`rudder_fichiers_retires`) qu'un lab fait
+# écrire par Rudder, et vérifie qu'un run de l'agent ne les remet pas.
+# À jouer APRÈS shared/regles-vierges.py : tant que les politiques sans la
+# règle ne sont pas arrivées sur l'agent, un run réécrirait le fichier. On
+# retire donc, on met à jour, on fait un run, et on recommence jusqu'à ce que
+# le run les laisse absents.
+- name: Retirer les fichiers du lab, puis vérifier qu'un run ne les remet pas
+  ansible.builtin.shell: |
+    rm -f {{ rudder_fichiers_retires | join(' ') }}
+    rudder agent update > /dev/null || true
+    rudder agent run > /dev/null || true
+    ls {{ rudder_fichiers_retires | join(' ') }} 2> /dev/null || true
+  args:
+    executable: /bin/bash
+  register: rudder_fichiers_restants
+  until: rudder_fichiers_restants.stdout | trim == ''
+  retries: 12
+  delay: 10
+  changed_when: true

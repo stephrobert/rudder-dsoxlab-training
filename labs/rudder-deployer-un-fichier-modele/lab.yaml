@@ -1,0 +1,77 @@
+id: rudder-deployer-un-fichier-modele
+title: "Deploy a configuration file whose value changes from one machine to the next"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  The same configuration file must reach several machines, with one value that
+  depends on the machine. Write the whole file with Rudder, turn it into a
+  template filled in by a property, restart the service only when the file
+  changes, then find two mistakes that the compliance rate does not show.
+skills:
+  - configuration-files
+  - templates
+  - node-properties
+  - service-restart
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+lab_type: lab
+estimated_time: 75m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: valeur
+    label: "Each agent has the file, with the value of its own property"
+    tests:
+      - test_chaque_agent_a_le_fichier_avec_sa_valeur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: service
+    label: "nginx answers with the value of its machine"
+    tests:
+      - test_nginx_annonce_la_valeur_de_sa_machine
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: derive
+    label: "A file edited by hand is restored on the next run"
+    tests:
+      - test_un_fichier_retouche_est_remis
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: relance
+    label: "nginx is restarted when Rudder changes the file"
+    tests:
+      - test_nginx_est_relance_quand_le_fichier_change
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: pas-ailleurs
+    label: "The file does not exist on rudder.lab"
+    tests:
+      - test_le_fichier_est_absent_du_serveur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: conformite
+    label: "The rule is 100 % compliant"
+    tests:
+      - test_la_regle_est_conforme_a_cent_pour_cent
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+
+feedback: full
