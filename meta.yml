@@ -6,7 +6,7 @@ schema_version: 1
 
 repo:
   id: rudder-dsoxlab-training
-  category: rudder-dsoxlab-training
+  category: rudder
   title: "Rudder: continuous configuration and compliance"
   description: |
     Hands-on labs for the Rudder course: install the server, enroll and

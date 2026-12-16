@@ -1,4 +1,4 @@
-# rudder-dsoxlab-training
+# Formation Rudder : configuration et conformité en continu
 
 **Langue :** [English](./README.md) · [Français](./README.fr.md)
 
@@ -8,67 +8,86 @@
 [![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
 [![Licence : CC BY 4.0](https://img.shields.io/badge/Licence-CC%20BY%204.0-lightgrey.svg)](./LICENSE)
 
-À REMPLIR : un paragraphe. Ce que ce catalogue apprend, et à qui.
+Les labs de la formation [Rudder](https://www.rudder.io/) de
+[www.stephane-robert.info](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/),
+joués avec la CLI [`dsoxlab`](https://github.com/stephrobert/dsoxlab). Ils
+s'adressent aux administrateurs Linux qui découvrent Rudder : savoir se servir
+d'un terminal, d'APT et de systemd suffit pour commencer.
 
 ## Ce que c'est
 
-À REMPLIR : ce qu'un apprenant saura faire à la fin et ne savait pas faire au
-début. Dis-le en capacité, pas en liste de sujets couverts.
+À la fin, vous savez installer un serveur Rudder, y enregistrer des agents,
+dépanner un agent muet, puis configurer plusieurs machines avec des règles :
+paquets, services, comptes, clés SSH et fichiers dont une valeur change d'une
+machine à l'autre. Vous savez aussi lire un taux de conformité et trouver ce
+qu'il ne montre pas.
 
-Dis ici pourquoi les labs sont dans cet ordre, si l'ordre compte.
+Chaque lab guidé contient un cours avec des exercices, puis un challenge sans
+pas-à-pas. Suivez-les dans l'ordre du catalogue : chacun emploie ce que les
+précédents ont appris. Chaque lab pose lui-même son état de départ, vous pouvez
+donc aussi en rejouer un seul.
+
+La version testée est Rudder 9.2.2, installée depuis le dépôt officiel de
+l'éditeur sur Debian 13.
 
 ## Prérequis
-
-À REMPLIR, et sois exact : un prérequis absent de cette liste coûte une heure
-de recherche à l'apprenant.
 
 - **Python 3.11+ et [`uv`](https://docs.astral.sh/uv/)**
 - **`git`**
 - **`dsoxlab`**, le moteur, installé en outil autonome (voir plus bas).
-- À REMPLIR : les outils dont les labs ont besoin sur le poste.
+- **libvirt/KVM et `terraform`** : tous les labs se jouent sur des machines
+  virtuelles, que `dsoxlab provision` crée sur votre poste.
+- **6 Go de RAM libre**, et jusqu'à 40 Go de disque.
+- **Un accès à Internet**, pour l'image Debian et les paquets Rudder.
 
-À REMPLIR : si ce catalogue a des labs `vm`, nomme l'hyperviseur, la RAM et le
-disque que les machines demandent. S'il n'en a pas, dis-le : `dsoxlab provision`
-n'est alors jamais appelé, et le dire épargne une question au lecteur.
+| Machine | Rôle | RAM | Disque |
+|---|---|---|---|
+| `rudder.lab` | serveur Rudder | 4 Go | 20 Go |
+| `web-01.lab` | agent | 1 Go | 10 Go |
+| `web-02.lab` | agent | 1 Go | 10 Go |
 
-`dsoxlab doctor` dit ce dont ce dépôt a besoin et ce dont il n'a pas besoin, et
-distingue un contrôle qui a échoué d'un contrôle qu'il n'a pas pu mesurer.
+`dsoxlab doctor` dit ce qui manque sur votre poste, et
+`dsoxlab doctor --fix` propose de l'installer.
 
 ## Installation
 
 `dsoxlab` est publié sur [PyPI](https://pypi.org/project/dsoxlab/).
-Installe-le en outil autonome, pour qu'il reste hors de ce dépôt :
+Installez-le en outil autonome, pour qu'il reste hors de ce dépôt :
 
 ```bash
 # 1. La CLI dsoxlab (outil externe, hors de ce dépôt)
 uv tool install dsoxlab
 
 # 2. Ce catalogue de labs
-git clone <ce dépôt>
+git clone https://github.com/stephrobert/rudder-dsoxlab-training.git
 cd rudder-dsoxlab-training
 
-# 3. Vérifier que le contrat est valide
-dsoxlab validate-structure
+# 3. Vérifier le poste
+dsoxlab doctor
 ```
 
-### Votre premier lab, en cinq minutes
+### Votre premier lab
 
 ```bash
-export LAB_HOME=$PWD
-dsoxlab list-labs                # le catalogue, dans l'ordre pédagogique
-dsoxlab run       <id>           # poser l'état de départ
-dsoxlab challenge <id>           # lire la mission
-dsoxlab check     <id>           # lancer les tests, enregistrer le score
+dsoxlab instructor bootstrap                   # votre clé SSH, une seule fois
+dsoxlab provision                              # créer les trois machines
+dsoxlab list-labs                              # le catalogue, dans l'ordre
+dsoxlab run       rudder-installer-le-serveur  # préparer le lab et s'y connecter
+dsoxlab course    rudder-installer-le-serveur  # lire le cours
+dsoxlab challenge rudder-installer-le-serveur  # lire la mission
+dsoxlab check     rudder-installer-le-serveur  # lancer les tests, noter
 ```
 
-C'est `run` qui prépare le lab. Un `check` joué sur un lab jamais démarré ne
-mesure rien, et le dit au lieu d'enregistrer un 0.
+Lancez `run` avant `check` : c'est lui qui prépare les machines. Bloqué ?
+`dsoxlab hint <id>` révèle un indice, dont le coût est déduit du score.
+
+Quand vous avez terminé, `dsoxlab destroy` supprime les trois machines.
 
 ### Garder à jour
 
 ```bash
 uv tool upgrade dsoxlab        # le moteur, publié sur PyPI
-git -C <ce dépôt> pull         # le catalogue
+git pull                       # le catalogue, depuis son dossier
 ```
 
 Le moteur et le catalogue avancent indépendamment : un nouveau `dsoxlab` ne
@@ -92,12 +111,9 @@ change (issue dsoxlab #201) :
 
 ### Les runtimes
 
-À REMPLIR : une ligne par runtime réellement employé par ce catalogue, et ce
-qu'il demande au poste.
-
 | Runtime | Ce que le lab demande |
 |---|---|
-| `shell` | un terminal, et À REMPLIR |
+| `vm` | les trois machines créées par `dsoxlab provision`. La session s'ouvre en SSH sur l'une d'elles, et les tests interrogent le serveur et les agents. |
 
 ### Le modèle de validation
 
@@ -110,8 +126,10 @@ Et un lab est prouvé **dans les deux sens** : les tests doivent échouer avant
 le travail et passer après. Un test vert avant le travail n'est pas un test,
 c'est une hypothèse sur le setup.
 
-À REMPLIR : où vivent les solutions de référence, et si elles sont chiffrées.
-Une solution livrée en clair gâche le lab, et git la garde pour toujours.
+Les solutions de référence sont dans `labs/<id>/challenge/solution.sh`,
+**chiffrées par ansible-vault**. `scripts/valider-labs.py` joue chaque lab avec
+la sienne : 0 au départ, 100 avec la solution, 0 après un `dsoxlab reset`. Le
+résultat est enregistré dans `validation-labs.json`.
 
 ### Score, indices, avancement
 
@@ -126,11 +144,31 @@ Un 0 accuserait le lab de ce qui manque au poste.
 
 ## Catalogue
 
-À REMPLIR : une sous-section par section du `meta.yml`, avec ses labs.
+Les labs sont dans `labs/`, dans l'ordre de `meta.yml`. Cette table est générée
+depuis les `lab.yaml` par `python3 scripts/gen_catalog.py`.
+
+<!-- LABS:START -->
+### Rudder : les bases
+
+Installer le serveur, enregistrer des agents, configurer et auditer un parc.
+
+| Lab (id) | Titre | Niveau | Runtime | Guide compagnon |
+|---|---|---|---|---|
+| `rudder-installer-le-serveur` | Installer le serveur Rudder depuis le dépôt officiel | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/installation/) |
+| `rudder-enregistrer-un-agent` | Enregistrer un agent Rudder et lire son premier run | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/) |
+| `rudder-diagnostiquer-un-agent-muet` | Dépanner un agent Rudder qui ne rend plus compte | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/) |
+| `rudder-premiere-regle` | Appliquer une première règle : un paquet et son service sur le parc | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/) |
+| `rudder-cibler-par-groupe` | Cibler les bonnes machines : groupes dynamiques et propriétés | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/) |
+| `rudder-regler-un-conflit-de-proprietes` | Trouver pourquoi une règle n'arrive pas : propriétés et groupes | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/) |
+| `rudder-gerer-des-utilisateurs` | Gérer des comptes utilisateurs sur un groupe de machines | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/) |
+| `rudder-deployer-un-fichier-modele` | Déployer un fichier de configuration dont une valeur change selon la machine | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/) |
+
+_8 labs, table générée par `scripts/gen_catalog.py`._
+<!-- LABS:END -->
 
 ## Contribuer
 
-Lis [`CONTRIBUTING.fr.md`](./CONTRIBUTING.fr.md). En bref : un lab est prouvé
+Lisez [`CONTRIBUTING.fr.md`](./CONTRIBUTING.fr.md). En bref : un lab est prouvé
 **dans les deux sens** avant d'être fusionné, `dsoxlab validate-structure` est
 vert, et l'énoncé existe en anglais et en français.
 

@@ -34,14 +34,15 @@ L'énoncé existe en anglais et en français : `README.md` et `README.fr.md`,
 
 Les messages d'assertion sont un cas à part : le contrat impose un nom de
 fichier unique, `challenge/tests/test_functional.py`, donc il n'y a pas de
-version anglaise par duplication. Emploie le helper `message(en=…, fr=…)` de
+version anglaise par duplication. Employez le helper `message(en=…, fr=…)` de
 `conftest.py`.
 
 ## Avant d'ouvrir une demande de fusion
 
 ```bash
 dsoxlab validate-structure     # le contrat, hors ligne
-pytest tests/                  # les garde-fous propres à ce dépôt
+pre-commit run --all-files     # les contrôles propres à ce dépôt
+python3 scripts/valider-labs.py --lab <id>   # le lab modifié, dans les deux sens
 ```
 
 `validate-structure` rapporte aussi les labs que le moteur ne peut pas charger
