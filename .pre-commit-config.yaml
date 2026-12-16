@@ -1,46 +1,68 @@
-# Les hooks de ce catalogue. Ils mesurent ce qu'une relecture ne voit pas.
+# Les hooks de ce catalogue : ils mesurent ce qu'une relecture ne voit pas. La
+# CI rejoue ce fichier en entier (job « Pre-commit parity »).
 #
-# `pass_filenames: false` partout : ces contrôles portent sur le dépôt entier,
-# pas sur les fichiers d'un commit. Un lab retiré du `meta.yml` casse le
-# catalogue sans qu'aucun fichier du commit ne le montre.
+# Installation, une fois :   pre-commit install --install-hooks
+# Sur tout le dépôt :        pre-commit run --all-files
+#
+# `pass_filenames: false` sur les contrôles du catalogue : ils portent sur le
+# dépôt entier. Un lab retiré du `meta.yml` casse le catalogue sans qu'aucun
+# fichier du commit ne le montre.
+
+minimum_pre_commit_version: "3.5.0"
+default_install_hook_types: [pre-commit, pre-push]
+
+# Les solutions sont chiffrées : un hook qui retouche un espace rendrait le
+# fichier indéchiffrable.
+exclude: '^labs/[^/]+/challenge/solution\.sh$'
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      # LICENSE est EXCLUE des deux hooks d'espaces. Le texte d'une licence se
-      # reconnaît au caractère près : GitHub l'identifie en le comparant, et
-      # `end-of-file-fixer` lui retirait sa ligne finale à chaque passage.
-      # Mesuré sur sept catalogues neufs : `git status` affichait `M LICENSE`
-      # sans qu'aucun humain y ait touché.
+      # LICENSE est exclue : GitHub reconnaît une licence en la comparant au
+      # caractère près.
       - id: trailing-whitespace
         exclude: '^LICENSE$'
       - id: end-of-file-fixer
         exclude: '^LICENSE$'
+      # --unsafe : syntaxe seule. `!unsafe` est une balise d'Ansible, que le
+      # chargeur YAML standard ne connaît pas.
       - id: check-yaml
+        args: ['--unsafe']
+      - id: check-json
+      - id: check-toml
       - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=2048']
       - id: detect-private-key
+      - id: mixed-line-ending
+        args: ['--fix=lf']
 
   - repo: local
     hooks:
-      - id: contrat-valide
-        name: le contrat du catalogue est valide
-        # `entry: dsoxlab …` emploierait le moteur du PATH, c'est-à-dire ce qui
-        # traîne sur la machine du contributeur. `uvx` avec une borne prend une
-        # version DÉCLARÉE, la même qu'en CI, et les guillemets sont
-        # nécessaires : sans eux, la ligne recopiée dans un terminal crée un
-        # fichier nommé `=0.5.0` par redirection.
-        entry: uvx 'dsoxlab>=0.13.8' validate-structure
+      - id: ruff
+        name: ruff (lint du python du catalogue)
+        entry: uvx ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      # --no-update : ne jamais télécharger un binaire neuf au moment du hook.
+      - id: trufflehog
+        name: trufflehog (scan de secrets)
+        entry: trufflehog git file://. --since-commit HEAD --results=verified --fail --no-update
+        language: system
+        pass_filenames: false
+
+      - id: pas-de-tiret-cadratin
+        name: ni emoji ni tiret cadratin dans ce que lit l'apprenant
+        entry: python3 tests/outils/pas_de_tiret_cadratin.py
         language: system
         pass_filenames: false
 
       # Le verrou décrit ce qui s'installe, et c'est lui que les scanners de
-      # vulnérabilités lisent. Un verrou qui dérive de son `pyproject.toml` ne
-      # verrouille plus rien.
-      #
-      # PREMIER GESTE après la création du catalogue : `uv lock`. Le socle ne
-      # peut pas produire ce fichier, puisque le résoudre demande le réseau ;
-      # ce hook échouera donc jusqu'à ce que vous l'ayez lancé, et il le dira.
+      # vulnérabilités lisent.
       - id: verrou-a-jour
         name: uv.lock décrit bien le pyproject
         entry: uv lock --check
@@ -48,18 +70,84 @@ repos:
         pass_filenames: false
         files: '^(pyproject\.toml|uv\.lock)$'
 
-      - id: garde-fous
-        name: les garde-fous du dépôt passent
-        entry: uv run --with pytest --with pyyaml pytest tests/ -q
+      # Le relevé des verdicts se commite seul, après la campagne.
+      - id: verdicts-et-commun-separes
+        name: les verdicts ne sont pas commités avec ce qu'ils mesurent
+        entry: python3 tests/outils/verdicts_et_commun_separes.py
         language: system
         pass_filenames: false
 
-      # La règle d'écriture du projet interdit le tiret cadratin en français :
-      # il se remplace par la ponctuation qui dit son rôle. Mesuré sur un
-      # catalogue sans ce hook : 51 `lab.fr.yaml`, 172 README de labs et 86
-      # scénarios en portaient un.
-      - id: pas-de-tiret-cadratin
-        name: ni emoji ni tiret cadratin dans ce que lit l'apprenant
-        entry: python3 tests/outils/pas_de_tiret_cadratin.py
+      - id: garde-fou-des-verdicts-eprouve
+        name: le garde-fou des verdicts juge dans les deux sens
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_verdicts_et_commun_separes.py -q
         language: system
         pass_filenames: false
+        always_run: true
+
+      - id: meta-declare-les-labs
+        name: tout lab livré est déclaré dans meta.yml, et réciproquement
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_contrat_du_catalogue.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: solutions-chiffrees
+        name: chaque lab a sa solution, chiffrée par ansible-vault
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_solutions_chiffrees.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: aucun-jeton-versionne
+        name: aucun jeton ni clé privée dans le dépôt
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_aucun_jeton_versionne.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: indices-ecrits
+        name: les indices sont écrits, dans les deux langues
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_hints_ecrits.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: liens-internes
+        name: les liens relatifs des Markdown mènent quelque part
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_liens_internes.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: style-apprenant
+        name: ni emoji hors des titres, ni tiret cadratin dans les labs
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_style_apprenant.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: outillage-coherent
+        name: chaque vérificateur est câblé, chaque hook pointe un test réel
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_outillage_coherent.py -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # `--no-project` : un environnement éphémère avec pyyaml seul, pour que uv
+      # ne synchronise pas le venv du dépôt.
+      - id: catalogue-a-jour
+        name: le catalogue des README est à jour
+        entry: uv run --no-project --with pyyaml python scripts/gen_catalog.py --check
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+
+      # `uvx` avec une borne prend une version DÉCLARÉE du moteur, la même qu'en
+      # CI, et non celle qui traîne sur le poste.
+      - id: contrat-du-catalogue
+        name: dsoxlab validate-structure
+        entry: uvx 'dsoxlab>=0.13.7' validate-structure
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

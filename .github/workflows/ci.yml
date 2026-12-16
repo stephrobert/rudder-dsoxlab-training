@@ -1,22 +1,14 @@
-# La CI d'un catalogue de labs, et aucun de ses jobs ne demande
-# d'infrastructure : ils sont donc tous jouables sur un runner public.
+# La CI d'un catalogue de labs. Aucun de ses jobs ne demande d'infrastructure :
+# ils sont tous jouables sur un runner public.
 #
-# Le job « Contract, guardrails and lint » vérifie le catalogue :
+# Les `name:` des jobs sont les contrôles qu'exige le ruleset décrit dans
+# RELEASING : un job renommé ici doit l'être là-bas, sinon le ruleset attend un
+# contrôle qui ne viendra jamais.
 #
-#   1. le contrat est valide, hors ligne (`validate-structure`) ;
-#   2. les garde-fous propres au dépôt passent (`pytest tests/`) ;
-#   3. le python du catalogue est propre (`ruff`).
-#
-# Les autres forment la chaîne de sécurité des catalogues de la collection :
-# zizmor, actionlint et poutine sur les workflows, la parité pre-commit, et
-# CodeQL sur le python et les workflows. Leurs noms (`name:`) sont les
-# contrôles qu'exige le ruleset décrit dans RELEASING : un job renommé ici doit
-# l'être là-bas, sinon le ruleset attend un contrôle qui ne viendra jamais.
-#
-# Ce qu'elle NE fait PAS, et c'est délibéré : jouer les labs. Un lab `vm`
-# demande un hyperviseur, et un lab `shell` demande les outils de son domaine.
-# L'attestation se joue sur une machine de formateur, et son verdict est
-# versionné dans `validation-labs.json`.
+# Ce qu'elle NE fait PAS, et c'est délibéré : jouer les labs, qui demandent un
+# hyperviseur. L'attestation se joue sur une machine de formateur
+# (`scripts/valider-labs.py`), et son verdict est versionné dans
+# `validation-labs.json`.
 #
 # Les actions sont épinglées par SHA de 40 caractères : un tag est déplaçable,
 # un SHA non.
@@ -27,10 +19,14 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
+    branches: [main]
 
-permissions:
-  contents: read
+# Deny-by-default: jobs opt into the scopes they need, nothing is inherited.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Fast security gate - the other jobs depend on it.
@@ -173,10 +169,7 @@ jobs:
       - name: Install trufflehog (verified release binary; the hook runs with --no-update)
         # Download the pinned release tarball and verify its SHA-256 against the
         # published checksums before use - no piped remote script (Plumber
-        # ISSUE-411). The skeleton's .pre-commit-config.yaml has no trufflehog
-        # hook yet: the sibling catalogs add one
-        # (`trufflehog git file://. --since-commit HEAD --results=verified
-        # --fail --no-update`), and this step is what lets it run here.
+        # ISSUE-411).
         env:
           TRUFFLEHOG_VERSION: "3.95.2"
         run: |
@@ -245,11 +238,20 @@ jobs:
       - name: Analyze
         uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
 
+  # Le contrat déclaratif, dans un job à lui : c'est lui que le ruleset exige.
+  #
+  # Pas de `--check-urls` pour l'instant : des leçons jumelées ne sont pas
+  # encore en ligne, et le contrôle serait rouge pour une raison étrangère au
+  # dépôt. À ajouter dès que toutes les `doc_url` répondent.
   contrat:
-    name: Contract, guardrails and lint
+    name: Contrat du catalogue
+    needs: zizmor
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - name: Harden the runner
+      - name: Durcir le runner
         uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: audit
@@ -259,35 +261,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install uv
+      - name: Installer uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
-      - name: Install dsoxlab
-        # La borne est DÉCLARÉE, et non supposée. `uv tool install dsoxlab`
-        # installe « ce que PyPI publie aujourd'hui » : le jour où le contrat
-        # gagne un champ, le message accuse le catalogue (« cette clé n'est pas
-        # dans le contrat ») au lieu de dire que le moteur est trop ancien.
-        # Avec la borne, uv répond « aucune version ne satisfait la
-        # contrainte », ce qui nomme le bon coupable.
-        #
-        # La valeur est celle du moteur qui a ÉCRIT ce catalogue : c'est la
-        # seule qu'on puisse affirmer sans analyser son contenu.
-        run: uv tool install 'dsoxlab>=0.13.8'
+      - name: Vérifier la structure
+        run: uvx 'dsoxlab>=0.13.7' validate-structure
 
-      - name: List the labs
-        # Un catalogue vide ici est un défaut, pas un succès : la commande
-        # prouve que le moteur charge les labs. `validate-structure`, plus bas,
-        # nomme ceux qu'il ne peut pas charger (depuis dsoxlab 0.1.97).
-        run: |
-          dsoxlab list-labs
-          test "$(dsoxlab list-labs --json | python3 -c \
-            'import json,sys; print(len(json.load(sys.stdin)["labs"]))')" -gt 0
-
-      - name: Validate the contract
-        run: dsoxlab validate-structure
-
-      - name: Repository guardrails
-        run: uv run --with pytest --with pyyaml pytest tests/ -q
-
-      - name: Lint
-        run: uvx ruff check .
+      - name: Le verrou décrit bien le pyproject
+        run: uv lock --check

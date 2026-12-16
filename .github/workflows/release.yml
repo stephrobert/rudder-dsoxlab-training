@@ -99,6 +99,7 @@ jobs:
           done
 
           tar --exclude-vcs \
+              --exclude="labs/*/challenge/solution.sh" \
               --exclude="todo" \
               --exclude="ROADMAP-*.md" \
               --exclude=".venv" \

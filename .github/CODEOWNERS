@@ -14,4 +14,4 @@
 /.pre-commit-config.yaml @stephrobert
 
 # Encrypted trainer solutions (ansible-vault): a leak here defeats every lab.
-/labs/*/solution/ @stephrobert
+/labs/*/challenge/solution.sh @stephrobert

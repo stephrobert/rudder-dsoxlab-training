@@ -11,8 +11,8 @@ PyPI, pas de wheel, aucun registre d'artefacts externe.
 Le workflow `release.yml` construit
 `rudder-dsoxlab-training-<version>.tar.gz` avec :
 
-- `labs/`, `meta.yml`, `meta.fr.yml`, `curriculums.yml`, `conftest.py`,
-  `pyproject.toml`, `uv.lock` et `mise.toml`,
+- `labs/`, `meta.yml`, `meta.fr.yml`, `conftest.py`,
+  `pyproject.toml` et `uv.lock`,
 - `scripts/` et `tests/`, parce qu'un catalogue qui prétend se valider doit
   livrer de quoi le faire,
 - `validation-labs.json`, la preuve que chaque lab a été joué dans les deux
@@ -26,7 +26,7 @@ Le verrou voyage avec `pyproject.toml` délibérément. Une contrainte `>=` lais
 chaque installation résoudre ce qu'elle veut ; une archive qui prétend livrer
 de quoi se valider ne dirait pas **avec quoi**.
 
-Il **exclut** les solutions de référence (`solution/`, chiffrées, ce sont les
+Il **exclut** les solutions de référence (`labs/*/challenge/solution.sh`, chiffrées, ce sont les
 réponses), le pilotage local non versionné et les fichiers générés (caches,
 état runtime de dsoxlab). Une exclusion qui ne correspond à rien ne fait pas
 échouer `tar`, contrairement à un chemin listé mais absent, ce qui a déjà
@@ -83,7 +83,6 @@ ligne du dépôt sur laquelle se priver du regard des analyseurs.
    ```bash
    dsoxlab validate-structure --check-urls
    pre-commit run --all-files --hook-stage pre-push
-   python3 scripts/verify-solutions.py --deux-sens --check
    python3 scripts/valider-labs.py      # écrit validation-labs.json
    ```
 
@@ -198,16 +197,15 @@ avec un `git push`. Il se pose **une fois**, après la création du dépôt et l
 premier passage de la CI (un contrôle obligatoire doit avoir tourné au moins
 une fois pour que GitHub le propose). La charge ci-dessous reprend les règles
 des catalogues voisins. Ses contrôles obligatoires sont les noms des jobs du
-`ci.yml` de **ce** dépôt, et eux seuls : les sept jobs du squelette, la matrice
+`ci.yml` de **ce** dépôt, et eux seuls : les sept contrôles de la CI, la matrice
 CodeQL en donnant deux (`CodeQL (python)` et `CodeQL (actions)`). Un contrôle
 qu'aucun workflow ne lance reste « attendu » pour toujours et bloque toutes les
-pull requests. Quand tu renommes ou ajoutes un job dans `ci.yml`, change son
+pull requests. Quand vous renommez ou ajoutez un job dans `ci.yml`, changez son
 `name:` ici aussi, et pas avant.
 
-Aucune approbation n'est exigée (`required_approving_review_count: 0`) : le
-dépôt n'a qu'un mainteneur, qui ne peut pas approuver sa propre pull request.
-Le passage par pull request, la résolution des fils et la CI verte restent
-obligatoires.
+Une approbation est exigée, comme dans les catalogues voisins. Le dépôt n'a
+qu'un mainteneur, qui ne peut pas approuver sa propre pull request : le rôle
+administrateur (`bypass_actors`) peut fusionner sans elle.
 
 ```bash
 gh api --method POST repos/stephrobert/rudder-dsoxlab-training/rulesets \
@@ -216,16 +214,19 @@ gh api --method POST repos/stephrobert/rudder-dsoxlab-training/rulesets \
   "name": "Protection de main",
   "target": "branch",
   "enforcement": "active",
+  "bypass_actors": [
+    {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}],
   "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
   "rules": [
     {"type": "deletion"},
     {"type": "non_fast_forward"},
     {"type": "required_linear_history"},
     {"type": "pull_request", "parameters": {
-      "required_approving_review_count": 0,
+      "required_approving_review_count": 1,
       "dismiss_stale_reviews_on_push": true,
       "require_code_owner_review": false,
-      "require_last_push_approval": false,
+      "require_last_push_approval": true,
+      "require_extra_approval_for_unattributed_changes": true,
       "required_review_thread_resolution": true}},
     {"type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": true,
@@ -234,7 +235,7 @@ gh api --method POST repos/stephrobert/rudder-dsoxlab-training/rulesets \
         {"context": "Actionlint (workflow syntax)"},
         {"context": "Poutine (CI/CD exploit chains)"},
         {"context": "Pre-commit parity (all hooks)"},
-        {"context": "Contract, guardrails and lint"},
+        {"context": "Contrat du catalogue"},
         {"context": "CodeQL (python)"},
         {"context": "CodeQL (actions)"}]}}
   ]
@@ -242,6 +243,4 @@ gh api --method POST repos/stephrobert/rudder-dsoxlab-training/rulesets \
 JSON
 ```
 
-Ce bloc n'a **jamais été appliqué** : le dépôt n'existe pas encore sur GitHub.
-À la première application, relire le ruleset créé dans *Settings > Rules* et
-vérifier qu'une poussée directe sur `main` est refusée.
+Après l'application, relire le ruleset créé dans *Settings > Rules*.

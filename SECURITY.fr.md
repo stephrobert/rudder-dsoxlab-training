@@ -21,7 +21,8 @@ Si vous pensez avoir trouvé une vulnérabilité, signalez-la en privé :
 - De préférence : ouvrez un
   [avis de sécurité privé](https://github.com/stephrobert/rudder-dsoxlab-training/security/advisories/new)
   sur GitHub.
-- Sinon : À REMPLIR, une adresse de contact des mainteneurs.
+- Sinon, utilisez les coordonnées publiées sur
+  <https://www.stephane-robert.info>.
 
 Merci d'inclure :
 
@@ -58,7 +59,7 @@ Ce dépôt livre du **contenu de labs** : fichiers déclaratifs (`meta.yml`,
 solutions de référence chiffrées. **Il n'exécute rien par lui-même** : les labs
 sont joués par la CLI externe `dsoxlab`, qui vit dans son propre dépôt.
 
-CodeQL n'analyse ni `labs/**/fixtures/**` ni `labs/**/solution/**` (voir
+CodeQL n'analyse pas `labs/**/fixtures/**` (voir
 [`.github/codeql/config.yml`](.github/codeql/config.yml)). Ce que le dépôt livre
 comme outillage **propre** (workflows, scripts de validation, tests pytest) reste
 entièrement analysé.

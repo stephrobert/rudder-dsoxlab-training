@@ -40,7 +40,8 @@ duplication. Use the `message(en=…, fr=…)` helper of `conftest.py`.
 
 ```bash
 dsoxlab validate-structure     # the contract, offline
-pytest tests/                  # this repository's own guardrails
+pre-commit run --all-files     # this repository's own checks
+python3 scripts/valider-labs.py --lab <id>   # the changed lab, in both directions
 ```
 
 `validate-structure` also reports the labs the engine cannot load (a

@@ -21,7 +21,8 @@ If you believe you have found one, report it privately:
 - Preferred: open a
   [private security advisory](https://github.com/stephrobert/rudder-dsoxlab-training/security/advisories/new)
   on GitHub.
-- Otherwise: TO FILL IN, a contact address of the maintainers.
+- Otherwise, use the contact details published on
+  <https://www.stephane-robert.info>.
 
 Please include:
 
@@ -57,7 +58,7 @@ This repository ships **lab content**: declarative files (`meta.yml`,
 encrypted reference solutions. **It executes nothing by itself**: the labs are
 played by the external `dsoxlab` CLI, which lives in its own repository.
 
-CodeQL analyses neither `labs/**/fixtures/**` nor `labs/**/solution/**` (see
+CodeQL does not analyse `labs/**/fixtures/**` (see
 [`.github/codeql/config.yml`](.github/codeql/config.yml)). What the repository
 ships as **its own** tooling (workflows, validation scripts, pytest tests) stays
 fully analysed.
