@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-16 13:40:24",
+  "genere_le": "2026-12-16 17:01:57",
   "dsoxlab": "dsoxlab 0.13.7",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -35,7 +35,7 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 159.0,
+      "duree_s": 300.0,
       "pourquoi": "",
       "date": "2026-12-16"
     },
@@ -60,6 +60,18 @@
       "score_apres_reset": 0,
       "tests": "5/5",
       "duree_s": 664.3,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-diagnostiquer-une-non-conformite": {
+      "id": "rudder-diagnostiquer-une-non-conformite",
+      "chemin": "rudder-diagnostiquer-une-non-conformite",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "7/7",
+      "duree_s": 161.0,
       "pourquoi": "",
       "date": "2026-12-16"
     },
