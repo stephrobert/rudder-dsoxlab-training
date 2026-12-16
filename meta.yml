@@ -54,6 +54,7 @@ sections:
       - rudder-gerer-des-utilisateurs
       - rudder-deployer-un-fichier-modele
       - rudder-challenge-configurer-le-parc
+      - rudder-auditer-sans-appliquer
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.

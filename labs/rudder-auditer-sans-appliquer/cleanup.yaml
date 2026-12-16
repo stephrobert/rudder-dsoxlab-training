@@ -1,0 +1,41 @@
+---
+# Joué par `dsoxlab clean` : retire ce que le cours et le challenge ont créé.
+# Règles, directives, groupes et propriétés de l'utilisateur disparaissent, les
+# modes Audit et Enforce reviennent à leur valeur d'origine, puis les fichiers
+# du lab sont retirés. Les agents restent enregistrés.
+- name: Retirer les règles, les directives et les groupes
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les règles et les directives, remettre les modes d'origine
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer le script de l'exercice 6
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/exercice-6.sh"
+        state: absent
+
+- name: Retirer les fichiers du lab des agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Réactiver un agent désactivé ou arrêté
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Retirer les fichiers du lab des agents
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/security/limits.d/90-equipe.conf
+          - /etc/logrotate.d/portail

@@ -1,0 +1,138 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab enregistrés,
+# acceptés et reconnus, tous les modes à leur valeur d'origine. Un groupe,
+# « Serveurs web », contient les deux agents. Pour le challenge, la directive
+# « rotation portail » (en Enforce) et sa règle « Journaux du portail »
+# existent ; la règle est désactivée. Les deux agents ont une rotation
+# différente de celle de la directive. Pour le cours, les deux agents ont le
+# même fichier de limites, et rudder.lab le script de l'exercice 6.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+    - name: Lire l'identifiant du node
+      ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
+      register: rudder_uuid_du_node
+      changed_when: false
+
+- name: Vider les règles, les groupes et les modes
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_compte_session: "{{ ansible_user | default('ansible') }}"
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives, remettre les modes d'origine
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    # La panne de l'exercice 6 : web-01.lab passe en Audit.
+    - name: Déposer le script de l'exercice 6
+      ansible.builtin.copy:
+        dest: "/home/{{ rudder_compte_session }}/exercice-6.sh"
+        owner: "{{ rudder_compte_session }}"
+        group: "{{ rudder_compte_session }}"
+        mode: "0755"
+        content: |
+          #!/usr/bin/env bash
+          # Change un réglage sur le serveur Rudder. À vous de trouver lequel.
+          sudo curl -k -s -f -o /dev/null -X POST \
+            -H @/var/rudder/run/api-token-header -H 'Content-Type: application/json' \
+            --data '{"policyMode": "audit"}' \
+            https://localhost/rudder/api/latest/nodes/{{ hostvars[groups['lab_agent'] | first].rudder_uuid_du_node.stdout | trim }} \
+            && echo "Un réglage a changé."
+
+- name: Déposer les fichiers de départ sur les agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Retirer les fichiers du lab des agents
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/security/limits.d/90-equipe.conf
+          - /etc/logrotate.d/portail
+
+    - name: Déposer les limites du cours
+      ansible.builtin.copy:
+        dest: /etc/security/limits.d/90-equipe.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: "* soft nofile 4096\n"
+
+    # web-01.lab garde 7 jours, web-02.lab 90. Les tests comparent à ce texte.
+    - name: Déposer la rotation des journaux du portail
+      ansible.builtin.copy:
+        dest: /etc/logrotate.d/portail
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          /var/log/portail/*.log {
+              daily
+              rotate {{ 7 if inventory_hostname in groups['lab_agent'] else 90 }}
+              missingok
+          }
+
+- name: Fournir le groupe, la directive et la règle désactivée
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_rotation: |
+      /var/log/portail/*.log {
+          daily
+          rotate 30
+          missingok
+      }
+  tasks:
+    - name: Créer le groupe des deux agents
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Serveurs web"
+          {{ groups['lab_agent'] | first }}:usage=portail
+          {{ groups['lab_demo'] | first }}:usage=portail
+        executable: python3
+      changed_when: true
+
+    - name: Créer la directive et sa règle désactivée
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "rotation portail" "Journaux du portail"
+          "Serveurs web" /etc/logrotate.d/portail {{ rudder_rotation | b64encode }}
+        executable: python3
+      changed_when: true

@@ -98,6 +98,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: liens-en-ligne-eprouves
+        name: le contrôle des leçons en ligne juge dans les deux sens
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_verifier_liens.py -q
+        language: system
+        pass_filenames: false
+        files: '^(scripts/verifier-liens\.py|tests/test_verifier_liens\.py|labs/.*/lab\.yaml)$'
+
       - id: aucun-jeton-versionne
         name: aucun jeton ni clé privée dans le dépôt
         entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_aucun_jeton_versionne.py -q

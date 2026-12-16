@@ -7,6 +7,9 @@
 # web-01.lab quand on enchaîne sans `dsoxlab clean`.
 # Attend `rudder_serveur` (nom d'inventaire du serveur) et
 # `rudder_serveur_ip` (l'adresse que l'agent désigne).
+- name: Réactiver un agent désactivé ou arrêté
+  ansible.builtin.include_tasks: agent-actif.yml
+
 - name: Relever les paquets installés
   ansible.builtin.package_facts:
 

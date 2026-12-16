@@ -1,0 +1,64 @@
+id: rudder-auditer-sans-appliquer
+title: "Check a machine without changing it: Audit and Enforce"
+level: r1
+section: r1
+difficulty: beginner
+description: |
+  A rule is ready, and it must fix one machine without touching the other.
+  Switch a directive to Audit, read the gap it reports, apply it on a single
+  machine, then work out which mode wins when two settings disagree.
+skills:
+  - policy-mode
+  - audit
+  - drift
+  - compliance
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/
+lab_type: lab
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: intact
+    label: "web-02.lab is checked, and its file has not changed"
+    tests:
+      - test_web_02_est_verifiee_sans_etre_modifiee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/
+  - id: ecart
+    label: "The server shows the gap on web-02.lab"
+    tests:
+      - test_l_ecart_de_web_02_remonte_au_serveur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/
+  - id: corrige
+    label: "web-01.lab keeps 30 days, even after a change by hand"
+    tests:
+      - test_web_01_est_corrigee_et_le_reste
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/
+  - id: protegee
+    label: "The directive stays in Enforce, and web-02.lab is still only checked"
+    tests:
+      - test_le_mode_applique_differe_selon_la_machine
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/
+
+feedback: full

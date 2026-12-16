@@ -240,9 +240,8 @@ jobs:
 
   # Le contrat déclaratif, dans un job à lui : c'est lui que le ruleset exige.
   #
-  # Pas de `--check-urls` pour l'instant : des leçons jumelées ne sont pas
-  # encore en ligne, et le contrôle serait rouge pour une raison étrangère au
-  # dépôt. À ajouter dès que toutes les `doc_url` répondent.
+  # Les leçons sont vérifiées en ligne. Un lab peut être prêt avant la sienne :
+  # `scripts/verifier-liens.py` nomme ces labs et ne tolère que leur 404.
   contrat:
     name: Contrat du catalogue
     needs: zizmor
@@ -266,6 +265,13 @@ jobs:
 
       - name: Vérifier la structure
         run: uvx 'dsoxlab>=0.13.7' validate-structure
+
+      # La sortie 1 de dsoxlab est attendue tant qu'une leçon manque : c'est le
+      # script qui décide, et une sortie vide ou illisible le fait échouer.
+      - name: Vérifier que les leçons répondent
+        run: |
+          uvx 'dsoxlab>=0.13.7' validate-structure --check-urls --json > "$RUNNER_TEMP/liens.json" || true
+          python3 scripts/verifier-liens.py < "$RUNNER_TEMP/liens.json"
 
       - name: Le verrou décrit bien le pyproject
         run: uv lock --check

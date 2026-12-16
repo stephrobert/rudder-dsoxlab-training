@@ -1,0 +1,30 @@
+---
+# Un agent installé, mais désactivé ou arrêté, se remet à tourner. Sans cela,
+# un agent désactivé pendant un lab le resterait après `dsoxlab reset`, et
+# aucun lab suivant ne pourrait réussir. Ne fait rien si l'agent n'est pas
+# installé.
+- name: Chercher l'agent Rudder
+  ansible.builtin.stat:
+    path: /opt/rudder/bin/rudder
+  register: rudder_agent_present
+
+# `disable-agent` vient de `rudder agent disable`, `force-audit-agent` de
+# `rudder agent set-force-audit`, qui met toute la machine en Audit.
+- name: Retirer la désactivation et l'audit forcé
+  ansible.builtin.file:
+    path: "/opt/rudder/etc/{{ item }}"
+    state: absent
+  loop:
+    - disable-agent
+    - force-audit-agent
+
+- name: Démarrer les services de l'agent
+  when: rudder_agent_present.stat.exists
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - rudder-agent
+    - rudder-cf-execd
+    - rudder-cf-serverd
