@@ -16,12 +16,15 @@ Ansible lit pour dire si elle a changé quelque chose.
 from __future__ import annotations
 
 import json
+import os
 import ssl
 import sys
 import urllib.request
 
 API = "https://localhost/rudder/api/latest"
 JETON = "/var/rudder/run/api-token-header"
+# Le même témoin que shared/serveur-present.yml.
+COMPTES = "/opt/rudder/etc/webapp/rudder-users.xml"
 REGLE_GLOBALE = "Global configuration for all nodes"
 
 
@@ -51,6 +54,10 @@ def _appel(methode: str, chemin: str, corps: dict | None = None) -> dict:
 
 def main() -> int:
     touches = 0
+    if not os.path.exists(COMPTES):
+        print("aucun serveur Rudder sur cette machine : rien à retirer")
+        print("changed=0")
+        return 0
     for regle in _appel("GET", "/rules")["data"]["rules"]:
         if regle.get("system"):
             continue
