@@ -306,6 +306,10 @@ curl -k -s -o /dev/null -w "%{http_code}\n" https://localhost/rudder/
 200
 ```
 
+Un `503` veut dire que l'interface démarre encore, ou que son démarrage a
+échoué. `apt` ne signale pas cet échec. Si le `503` dure plus d'une minute,
+lancez `sudo systemctl restart rudder-jetty`, puis refaites le test.
+
 ## 👤 Exercice 5 : créer un compte
 
 Les comptes de l'interface sont décrits dans `/opt/rudder/etc/rudder-users.xml`.
@@ -363,6 +367,14 @@ Password: User 'formation' added, restarting the Rudder server
 `restarting` est à prendre au pied de la lettre : la commande redémarre
 `rudder-jetty` pour qu'il relise le fichier des comptes. Pendant quelques
 secondes, l'interface ne répond plus.
+
+Si la commande affiche `Job for rudder-jetty.service failed`, votre compte est
+bien créé : seul le redémarrage a échoué, ce qui arrive parfois avec cette
+version. Ne relancez pas `create-user`, redémarrez le service :
+
+```bash
+sudo systemctl restart rudder-jetty
+```
 
 Ouvrez `https://10.10.150.11/rudder` et connectez-vous avec `formation`. À la
 première connexion, Rudder affiche un assistant de licence : choisissez

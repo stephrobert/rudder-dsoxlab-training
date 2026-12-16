@@ -25,6 +25,11 @@
         - name: Faire relire les comptes
           ansible.builtin.command: systemctl restart rudder-jetty
           when: rudder_compte_retire.changed
+          register: rudder_relecture
+          # Jetty échoue parfois au démarrage : voir shared/jetty-demarre.yml.
+          until: rudder_relecture is succeeded
+          retries: 2
+          delay: 5
           changed_when: true
 
         - name: Attendre l'interface
