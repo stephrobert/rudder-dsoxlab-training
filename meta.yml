@@ -53,6 +53,7 @@ sections:
       - rudder-regler-un-conflit-de-proprietes
       - rudder-gerer-des-utilisateurs
       - rudder-deployer-un-fichier-modele
+      - rudder-challenge-configurer-le-parc
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.
