@@ -11,7 +11,7 @@ will always look for the answer in the same order:
 A rate of 100% also calls for caution. It can come from a machine that no longer
 answers, or from a rule that checks too few things.
 
-Related page (in French): [Lire la conformité](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/).
+Related page (in French): [Conformité Rudder : lire un taux et trouver l'écart](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/).
 Keep it open: it explains the words and colours of the interface.
 
 ## 🔧 Before you start
@@ -73,11 +73,15 @@ has two. Only one component will be in error. Which rate will the rule show?
 Write down your calculation, then start a run on both machines:
 
 ```bash
+sudo rudder agent update
 sudo rudder agent run
 ```
 
+The first command downloads the latest policies, the second one applies them. In the
+rest of this course, "start a run" means: run these two commands.
+
 **Answer:** 7 components out of 8 are good, which is 87.5%. The **Rules** page
-shows a green part of 87% and a red part of 12%, without the decimals.
+shows a turquoise part of 87% and a red part of 12%, without the decimals.
 
 ## 🧭 Exercise 2: start from the machine
 
@@ -170,6 +174,11 @@ only the 8 components of `web-01.lab` will still be good.
 
 Do not wait. The message from `web-02.lab` gives the command that fixes it. Run it
 with `sudo`, then start a run and check with `sudo rudder agent health`.
+
+An agent can go silent for other reasons than being disabled. The lesson about agents
+gives the order of the checks, with one command for each (in French):
+[Que faire quand un agent ne remonte rien ?](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/#que-faire-quand-un-agent-ne-remonte-rien-).
+Read this section before you start the challenge.
 
 ## 👯 Exercise 5: a rule without results, machines at 100%
 
@@ -307,6 +316,7 @@ On each agent, check that the agent is active, then start a run:
 
 ```bash
 sudo rudder agent health
+sudo rudder agent update
 sudo rudder agent run
 ```
 

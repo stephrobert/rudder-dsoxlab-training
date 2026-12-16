@@ -11,7 +11,7 @@ pourquoi ? Vous allez chercher la réponse toujours dans le même ordre :
 Un taux de 100 % demande aussi de la prudence. Il peut venir d'une machine qui
 ne répond plus, ou d'une règle qui vérifie trop peu de choses.
 
-Page associée : [Lire la conformité](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/).
+Page associée : [Conformité Rudder : lire un taux et trouver l'écart](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/).
 Gardez-la ouverte : elle explique les mots et les couleurs de l'interface.
 
 ## 🔧 Avant de commencer
@@ -73,11 +73,15 @@ affichera-t-elle ? Écrivez votre calcul, puis lancez un run sur les deux
 machines :
 
 ```bash
+sudo rudder agent update
 sudo rudder agent run
 ```
 
+La première commande télécharge les politiques à jour, la seconde les applique. Dans
+la suite du cours, « lancez un run » veut dire : lancez ces deux commandes.
+
 **Réponse :** 7 composants sur 8 sont bons, soit 87,5 %. La page **Rules**
-affiche une part verte de 87 % et une part rouge de 12 %, sans les décimales.
+affiche une part turquoise de 87 % et une part rouge de 12 %, sans les décimales.
 
 ## 🧭 Exercice 2 : partir de la machine
 
@@ -173,6 +177,11 @@ et seuls les 8 composants de `web-01.lab` resteront bons.
 N'attendez pas. Le message de `web-02.lab` donne la commande qui répare.
 Lancez-la avec `sudo`, puis lancez un run et vérifiez avec
 `sudo rudder agent health`.
+
+Un agent peut se taire pour d'autres raisons qu'une suspension. La leçon sur les
+agents donne l'ordre des vérifications, avec une commande pour chacune :
+[Que faire quand un agent ne remonte rien ?](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/#que-faire-quand-un-agent-ne-remonte-rien-).
+Lisez cette section avant de passer au challenge.
 
 ## 👯 Exercice 5 : une règle sans résultat, des machines à 100 %
 
@@ -312,10 +321,11 @@ Sur chaque agent, vérifiez que l'agent est actif, puis lancez un run :
 
 ```bash
 sudo rudder agent health
+sudo rudder agent update
 sudo rudder agent run
 ```
 
-Le premier répond `OK`. Le résumé du run annonce
+La première répond `OK`. Le résumé du run annonce
 `9 components verified in 4 directives` : vos directives n'y sont plus. Retirez
 ensuite ce que Rudder avait posé :
 

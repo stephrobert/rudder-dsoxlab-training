@@ -57,7 +57,7 @@ has `sudo` rights on all three machines.
 
 ## How you will know it works
 
-In the interface, the rule is green, at 100%, with no grey part. On each agent,
+In the interface, the rule is turquoise, at 100%, with no grey part. On each agent,
 the run ends with `Reports sent.` and shows no line in `error`:
 
 ```bash
