@@ -1,0 +1,85 @@
+id: rudder-challenge-configurer-le-parc
+title: "Challenge: turn a bare server into the internal portal with Rudder"
+level: r1
+section: r1
+difficulty: intermediate
+description: |
+  One of your two servers becomes the internal portal of the company. Choose the
+  machine with a property and a dynamic group, then let Rudder install Apache,
+  create an account and write a file whose value comes from a property. The
+  other server receives nothing.
+skills:
+  - node-properties
+  - dynamic-groups
+  - package-management
+  - user-management
+  - configuration-files
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+lab_type: challenge
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: groupe
+    label: "The dynamic group contains web-01.lab only, thanks to a property"
+    tests:
+      - test_le_groupe_dynamique_contient_le_seul_portail
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: paquet
+    label: "Apache is installed and running on web-01.lab"
+    tests:
+      - test_apache_tourne_sur_le_portail
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: compte
+    label: "The account nadia exists, with portail as its primary group"
+    tests:
+      - test_le_compte_a_le_bon_groupe_principal
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: fichier
+    label: "Apache redirects to the address carried by the property"
+    tests:
+      - test_apache_renvoie_vers_l_adresse_de_la_propriete
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: pas-ailleurs
+    label: "The other machines received nothing"
+    tests:
+      - test_les_autres_machines_n_ont_rien_recu
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: derive
+    label: "An edited file and a deleted account are restored on the next run"
+    tests:
+      - test_une_derive_est_reparee_au_run_suivant
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+  - id: propriete
+    label: "When the property changes, the file and Apache follow"
+    tests:
+      - test_une_nouvelle_adresse_arrive_jusqu_a_apache
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+
+feedback: first-line

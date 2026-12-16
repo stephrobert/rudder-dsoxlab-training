@@ -1,0 +1,21 @@
+title: "Challenge : faire d'un serveur nu le portail interne avec Rudder"
+description: |
+  L'un de vos deux serveurs devient le portail interne de l'entreprise.
+  Désignez la machine par une propriété et un groupe dynamique, puis laissez
+  Rudder installer Apache, créer un compte et écrire un fichier dont une valeur
+  vient d'une propriété. L'autre serveur ne reçoit rien.
+criteria:
+  - id: groupe
+    label: "Le groupe dynamique contient web-01.lab seulement, grâce à une propriété"
+  - id: paquet
+    label: "Apache est installé et tourne sur web-01.lab"
+  - id: compte
+    label: "Le compte nadia existe, avec portail comme groupe principal"
+  - id: fichier
+    label: "Apache renvoie vers l'adresse portée par la propriété"
+  - id: pas-ailleurs
+    label: "Les autres machines n'ont rien reçu"
+  - id: derive
+    label: "Un fichier modifié et un compte supprimé sont remis au run suivant"
+  - id: propriete
+    label: "Quand la propriété change, le fichier et Apache suivent"
