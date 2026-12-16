@@ -1,8 +1,20 @@
 {
-  "genere_le": "2026-12-16 09:55:15",
+  "genere_le": "2026-12-16 10:31:19",
   "dsoxlab": "dsoxlab 0.13.7",
   "rudder": "9.2.2-debian13",
   "labs": {
+    "rudder-challenge-configurer-le-parc": {
+      "id": "rudder-challenge-configurer-le-parc",
+      "chemin": "rudder-challenge-configurer-le-parc",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "7/7",
+      "duree_s": 196.6,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
     "rudder-cibler-par-groupe": {
       "id": "rudder-cibler-par-groupe",
       "chemin": "rudder-cibler-par-groupe",
