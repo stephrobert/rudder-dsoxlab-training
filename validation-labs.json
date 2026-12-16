@@ -1,0 +1,103 @@
+{
+  "genere_le": "2026-12-16 09:55:15",
+  "dsoxlab": "dsoxlab 0.13.7",
+  "rudder": "9.2.2-debian13",
+  "labs": {
+    "rudder-cibler-par-groupe": {
+      "id": "rudder-cibler-par-groupe",
+      "chemin": "rudder-cibler-par-groupe",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 164.3,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-deployer-un-fichier-modele": {
+      "id": "rudder-deployer-un-fichier-modele",
+      "chemin": "rudder-deployer-un-fichier-modele",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "6/6",
+      "duree_s": 121.7,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-diagnostiquer-un-agent-muet": {
+      "id": "rudder-diagnostiquer-un-agent-muet",
+      "chemin": "rudder-diagnostiquer-un-agent-muet",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 840.4,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-enregistrer-un-agent": {
+      "id": "rudder-enregistrer-un-agent",
+      "chemin": "rudder-enregistrer-un-agent",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "6/6",
+      "duree_s": 195.7,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-gerer-des-utilisateurs": {
+      "id": "rudder-gerer-des-utilisateurs",
+      "chemin": "rudder-gerer-des-utilisateurs",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "7/7",
+      "duree_s": 109.8,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-installer-le-serveur": {
+      "id": "rudder-installer-le-serveur",
+      "chemin": "rudder-installer-le-serveur",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "12/12",
+      "duree_s": 602.8,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-premiere-regle": {
+      "id": "rudder-premiere-regle",
+      "chemin": "rudder-premiere-regle",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 171.5,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    },
+    "rudder-regler-un-conflit-de-proprietes": {
+      "id": "rudder-regler-un-conflit-de-proprietes",
+      "chemin": "rudder-regler-un-conflit-de-proprietes",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 210.8,
+      "pourquoi": "",
+      "date": "2026-12-16"
+    }
+  }
+}
