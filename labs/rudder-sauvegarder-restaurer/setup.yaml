@@ -1,0 +1,238 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session.
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab acceptés.
+# Deux règles écrivent un fichier : « Consignes d'exploitation » sur web-01.lab,
+# « Message d'équipe » sur les deux agents. Les agents les reçoivent. Puis le
+# compte API « script-nocturne » supprime « Consignes d'exploitation ». Après
+# la suppression, une règle « Bannière de connexion » est créée et la
+# description de « Message d'équipe » change. Aucune sauvegarde n'existe. Le
+# mot de passe du chiffrement est donné dans l'énoncé, jamais posé sur le
+# serveur : la leçon interdit de le ranger avec la sauvegarde.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    # Une sauvegarde arrête ces services, puis désactive l'agent : un lab
+    # interrompu au milieu les laisserait arrêtés.
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Vider les règles et les groupes, retirer les sauvegardes
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer un compte API laissé par un setup interrompu
+      ansible.builtin.script:
+        cmd: ../../shared/regle-supprimee.py retirer-compte script-nocturne
+        executable: python3
+      register: rudder_compte_retire
+      changed_when: rudder_compte_retire.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les sauvegardes, les copies et la réponse
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /root/sauvegarde-rudder
+        - /root/sauvegarde-rudder.tar
+        - /root/sauvegarde-rudder.tar.gpg
+        - /root/verif.tar
+        - /root/reponse-suppression.txt
+        - "/home/{{ ansible_user | default('ansible') }}/sauvegarde-rudder.tar.gpg"
+
+
+- name: Retirer les fichiers et les copies des agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Retirer les fichiers du lab des agents
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/consignes-exploitation.txt
+          - /etc/message-equipe.txt
+          - /etc/banniere-connexion.txt
+
+    - name: Retirer les copies chiffrées
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/sauvegarde-rudder.tar.gpg"
+        state: absent
+
+- name: Créer les deux règles qui tiennent un fichier
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_consignes: "Consignes d'exploitation\nAstreinte : equipe-ops\nMaintenance : mardi de 22 h a 23 h\n"
+    rudder_message: "Bienvenue sur les serveurs web\n"
+  tasks:
+    - name: Créer le groupe de web-01.lab
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Serveur de consignes"
+          {{ groups['lab_agent'] | first }}:role=consignes
+        executable: python3
+      changed_when: true
+
+    - name: Créer le groupe des deux agents
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Serveurs web"
+          {{ groups['lab_agent'] | first }}:role=consignes
+          {{ groups['lab_demo'] | first }}:role=web
+        executable: python3
+      changed_when: true
+
+    - name: Créer la règle « Consignes d'exploitation »
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "Consignes d'exploitation"
+          "Consignes d'exploitation" "Serveur de consignes"
+          /etc/consignes-exploitation.txt
+          {{ rudder_consignes | b64encode }}
+        executable: python3
+      changed_when: true
+
+    - name: Créer la règle « Message d'équipe »
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "Message d'équipe"
+          "Message d'équipe" "Serveurs web"
+          /etc/message-equipe.txt
+          {{ rudder_message | b64encode }}
+        executable: python3
+      changed_when: true
+
+    - name: Activer les deux règles
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-supprimee.py activer
+          "Consignes d'exploitation" "Message d'équipe"
+        executable: python3
+      changed_when: true
+
+- name: Faire écrire les fichiers par les agents
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Recevoir les règles et les appliquer
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || exit 1
+        rudder agent run > /dev/null
+        test -f /etc/message-equipe.txt
+      args:
+        executable: /bin/bash
+      register: rudder_fichiers_poses
+      until: rudder_fichiers_poses.rc == 0
+      retries: 18
+      delay: 10
+      changed_when: true
+
+    - name: Vérifier que web-01.lab a ses consignes
+      when: inventory_hostname in groups['lab_agent']
+      ansible.builtin.command: test -f /etc/consignes-exploitation.txt
+      changed_when: false
+
+- name: Supprimer la règle, puis travailler après la suppression
+  hosts: lab_target
+  become: true
+  vars:
+    rudder_banniere: "Acces reserve a l'equipe d'exploitation\n"
+  tasks:
+    - name: Supprimer « Consignes d'exploitation » avec le compte script-nocturne
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-supprimee.py supprimer
+          "Consignes d'exploitation" script-nocturne
+        executable: python3
+      changed_when: true
+
+    # Une minute d'écart : l'heure de la suppression se distingue de celle des
+    # objets créés ensuite, dans le journal comme dans Git.
+    - name: Laisser passer une minute
+      ansible.builtin.pause:
+        seconds: 60
+
+    - name: Créer la règle « Bannière de connexion »
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "Bannière de connexion"
+          "Bannière de connexion" "Serveurs web"
+          /etc/banniere-connexion.txt
+          {{ rudder_banniere | b64encode }}
+        executable: python3
+      changed_when: true
+
+    - name: Changer la description de « Message d'équipe »
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-supprimee.py decrire
+          "Message d'équipe" "Texte validé par l'équipe d'exploitation"
+        executable: python3
+      changed_when: true
+
+# L'agent garde ses anciennes politiques tant qu'il ne les a pas mises à jour :
+# il réparerait encore le fichier. On boucle jusqu'à ce qu'un run laisse la
+# retouche en place, preuve que plus aucune règle ne tient ce fichier.
+- name: Faire dériver le fichier de web-01.lab
+  hosts: lab_agent
+  become: true
+  tasks:
+    - name: Retoucher les consignes jusqu'à ce qu'aucun run ne les répare
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || exit 1
+        printf 'Consignes d'"'"'exploitation\nAstreinte : personne\n' > /etc/consignes-exploitation.txt
+        rudder agent run > /dev/null
+        grep -q 'Astreinte : personne' /etc/consignes-exploitation.txt
+      args:
+        executable: /bin/bash
+      register: rudder_derive
+      until: rudder_derive.rc == 0
+      retries: 18
+      delay: 10
+      changed_when: true

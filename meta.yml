@@ -59,4 +59,5 @@ sections:
   - id: r2
     title: Advanced Rudder
     description: Write your own techniques and extend the server.
-    labs: []
+    labs:
+      - rudder-sauvegarder-restaurer

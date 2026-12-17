@@ -1,0 +1,21 @@
+title: "Remettre une règle supprimée et sauvegarder le serveur Rudder"
+description: |
+  Cette nuit, un script a supprimé une règle, et un fichier d'une machine dérive
+  depuis. Trouvez qui l'a supprimée et quand, remettez-la sans perdre ce qui a
+  changé ensuite, puis faites une sauvegarde complète et chiffrée du serveur et
+  copiez-la sur une autre machine.
+criteria:
+  - id: revenue
+    label: "La règle supprimée est revenue, avec son identifiant, sa directive et son groupe"
+  - id: reparee
+    label: "Le fichier de web-01.lab est réparé"
+  - id: intacts
+    label: "Ce qui a changé après la suppression est toujours là"
+  - id: auteur
+    label: "La réponse nomme l'auteur de la suppression et son heure"
+  - id: complete
+    label: "La sauvegarde contient les six fichiers, chacun lisible"
+  - id: protegee
+    label: "Seul root lit la sauvegarde"
+  - id: copiee
+    label: "Une copie chiffrée sur web-01.lab s'ouvre avec le mot de passe"
