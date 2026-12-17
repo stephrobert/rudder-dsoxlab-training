@@ -73,7 +73,7 @@ sudo rudder agent run
 Look for the line about the file:
 
 ```text
-A| compliant  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf was already in accordance with the policy
+A| compliant     checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was already in accordance with the policy
 ```
 
 **Question:** the lines of the run start with `A` or with `E`. What does this
@@ -101,7 +101,7 @@ cat /etc/security/limits.d/90-equipe.conf
 **Answer:** the state is `non-compliant`, and the file still contains `512`:
 
 ```text
-A| non-compliant  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf could not be updated
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
 ```
 
 **Question:** the message says `could not be updated`. Did the agent try to fix
@@ -117,11 +117,7 @@ server has received the gap.
 ## 🔁 Exercise 3: let a second run go by
 
 **Prediction:** you start another run without changing anything. Will the gap
-still be there?
-
-```bash
-sudo rudder agent run
-```
+still be there? Start a run to check.
 
 **Answer:** yes, with the same line. A directive in Audit reports the gap on
 every run. It never makes it go away.
@@ -154,7 +150,7 @@ section: the page has one per section. Then switch the directive to **Enforce** 
 display the file:
 
 ```text
-E| repaired  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf was successfully updated
+E| repaired      checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was successfully updated
 ```
 
 The file contains `4096` again. If the line says `compliant` instead of
@@ -171,21 +167,19 @@ sudo nano /etc/security/limits.d/90-equipe.conf
 ```
 
 **Prediction:** which letter will the line about the file show on the next run?
-What will the file contain? Then check:
-
-```bash
-sudo rudder agent run
-cat /etc/security/limits.d/90-equipe.conf
-```
+What will the file contain? Start a run, then display the file to check.
 
 **Answer:** the letter is `A`, the state `non-compliant`, and the file keeps
-`256`. Between a node and a directive, Audit always wins.
+`256`. On this server, overrides are allowed: a node or a directive can
+choose another mode than the global setting. When overrides are allowed,
+Audit wins between a node and a directive.
 
 **Question:** you could also have left the directive in Audit and set
 `web-01.lab` to Enforce. Would the file have been fixed on that machine?
 
-**Answer:** no, for the same reason. One of the two settings in Audit is enough
-to block the fix.
+**Answer:** no, for the same reason. As long as overrides are allowed, one of
+the two settings in Audit is enough to block the fix. When they are not, the
+global setting applies everywhere: the page shows where that setting lives.
 
 The trial is over, you can fix both machines. Set `web-02.lab` back to
 **Global mode**, save, then start a run on that machine. The file is back to
@@ -228,12 +222,7 @@ In the interface:
 Keep the group `Serveurs web`, the rule `Journaux du portail` and the directive
 `rotation portail`: the challenge needs them.
 
-On each agent, start a run, then display the file one last time:
-
-```bash
-sudo rudder agent run
-cat /etc/security/limits.d/90-equipe.conf
-```
+On each agent, start a run, then display the file one last time.
 
 It contains `* soft nofile 4096`, as at the start, and the run no longer mentions
 it. From your own computer, check that the challenge has not been started:

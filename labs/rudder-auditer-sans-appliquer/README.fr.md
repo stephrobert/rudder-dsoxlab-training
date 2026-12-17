@@ -73,7 +73,7 @@ sudo rudder agent run
 Cherchez la ligne du fichier :
 
 ```text
-A| compliant  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf was already in accordance with the policy
+A| compliant     checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was already in accordance with the policy
 ```
 
 **Question :** les lignes du run commencent par `A` ou par `E`. Que veut dire
@@ -101,7 +101,7 @@ cat /etc/security/limits.d/90-equipe.conf
 **Réponse :** l'état est `non-compliant`, et le fichier contient toujours `512` :
 
 ```text
-A| non-compliant  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf could not be updated
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
 ```
 
 **Question :** le message dit `could not be updated`, « n'a pas pu être mis à
@@ -117,11 +117,7 @@ serveur a reçu l'écart.
 ## 🔁 Exercice 3 : laisser passer un deuxième run
 
 **Prédiction :** vous relancez un run sans rien changer. L'écart sera-t-il
-encore là ?
-
-```bash
-sudo rudder agent run
-```
+encore là ? Lancez un run pour vérifier.
 
 **Réponse :** oui, avec la même ligne. Une directive en Audit signale l'écart à
 chaque run. Elle ne le fait jamais disparaître.
@@ -155,7 +151,7 @@ directive en **Enforce** et enregistrez-la. Attendez quelques secondes, puis
 lancez un run sur `web-01.lab` et affichez le fichier :
 
 ```text
-E| repaired  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf was successfully updated
+E| repaired      checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was successfully updated
 ```
 
 Le fichier contient de nouveau `4096`. Si la ligne dit `compliant` au lieu de
@@ -172,21 +168,20 @@ sudo nano /etc/security/limits.d/90-equipe.conf
 ```
 
 **Prédiction :** quelle lettre portera la ligne du fichier au prochain run ? Que
-contiendra le fichier ? Vérifiez ensuite :
-
-```bash
-sudo rudder agent run
-cat /etc/security/limits.d/90-equipe.conf
-```
+contiendra le fichier ? Lancez un run, puis affichez le fichier pour vérifier.
 
 **Réponse :** la lettre est `A`, l'état `non-compliant`, et le fichier garde
-`256`. Entre un node et une directive, Audit l'emporte toujours.
+`256`. Sur ce serveur, la surcharge est permise : un node ou une directive
+peut choisir un autre mode que le réglage global. Quand la surcharge est
+permise, Audit l'emporte entre un node et une directive.
 
 **Question :** vous auriez aussi pu laisser la directive en Audit et mettre
 `web-01.lab` en Enforce. Le fichier aurait-il été corrigé sur cette machine ?
 
-**Réponse :** non, pour la même raison. Un seul des deux réglages en Audit
-suffit à bloquer la correction.
+**Réponse :** non, pour la même raison. Tant que la surcharge est permise, un
+seul des deux réglages en Audit suffit à bloquer la correction. Si elle est
+interdite, le réglage global s'applique partout : la page explique où se
+trouve ce réglage.
 
 L'essai est terminé, vous pouvez corriger les deux machines. Remettez
 `web-02.lab` sur **Global mode**, enregistrez, puis lancez un run sur cette
@@ -231,12 +226,7 @@ Dans l'interface :
 Gardez le groupe `Serveurs web`, la règle `Journaux du portail` et la directive
 `rotation portail` : le challenge en a besoin.
 
-Sur chaque agent, lancez un run, puis affichez le fichier une dernière fois :
-
-```bash
-sudo rudder agent run
-cat /etc/security/limits.d/90-equipe.conf
-```
+Sur chaque agent, lancez un run, puis affichez le fichier une dernière fois.
 
 Il contient `* soft nofile 4096`, comme au départ, et le run ne parle plus de
 lui. Depuis votre poste, vérifiez que le challenge n'est pas commencé :
