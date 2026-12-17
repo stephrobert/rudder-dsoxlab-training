@@ -73,7 +73,7 @@ sudo rudder agent run
 Look for the line about the file:
 
 ```text
-A| compliant  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf was already in accordance with the policy
+A| compliant     checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was already in accordance with the policy
 ```
 
 **Question:** the lines of the run start with `A` or with `E`. What does this
@@ -101,7 +101,7 @@ cat /etc/security/limits.d/90-equipe.conf
 **Answer:** the state is `non-compliant`, and the file still contains `512`:
 
 ```text
-A| non-compliant  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf could not be updated
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
 ```
 
 **Question:** the message says `could not be updated`. Did the agent try to fix
@@ -117,96 +117,119 @@ server has received the gap.
 ## 🔁 Exercise 3: let a second run go by
 
 **Prediction:** you start another run without changing anything. Will the gap
-still be there?
+still be there? Start a run to check.
 
-```bash
-sudo rudder agent run
-```
-
-**Answer:** yes, with the same line. A directive in Audit reports the gap on
-every run. It never makes it go away.
-
-## 🎯 Exercise 4: fix a single machine
-
-You now want to fix `web-01.lab`, and keep `web-02.lab` as a simple check. Both
-machines receive the same directive.
-
-A node has its own setting: in **Nodes**, open the machine, then the
-**Settings** tab, **Policy mode** section.
-
-**Your turn:** complete this table before you touch the interface.
-
-| Setting | Value |
-|---|---|
-| Directive `limites equipe` | ? |
-| Node `web-02.lab` | ? |
-| Node `web-01.lab` | does not change |
-
-**Answer:** **Enforce** for the directive, **Audit** for `web-02.lab`.
-
-**Question:** which of the two settings must come first?
-
-**Answer:** `web-02.lab`. If the directive switches to Enforce first, an
-automatic run can fix `web-02.lab` before you have protected it.
-
-Set `web-02.lab` and click the **Save changes** button of the **Policy mode**
-section: the page has one per section. Then switch the directive to **Enforce** and save it. Wait a few seconds, then start a run on `web-01.lab` and
-display the file:
+**Answer:** yes, with the same line:
 
 ```text
-E| repaired  checkGenericFileContent  File  The file /etc/security/limits.d/90-equipe.conf was successfully updated
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
 ```
 
-The file contains `4096` again. If the line says `compliant` instead of
-`repaired`, an automatic run came before yours.
+A directive in Audit reports the gap on every run. It never makes it go away.
+
+## 🎯 Exercise 4: switch the directive to Enforce
+
+The trial in Audit showed you the gap without touching anything. You now want
+the directive to fix the file on both machines.
+
+**Your turn:** which setting do you change, and on which page?
+
+**Answer:** the **Policy mode** field of the directive `limites equipe`,
+**Information** tab, to switch to **Enforce**. Both nodes stay on
+**Global mode**.
+
+**Prediction:** on `web-01.lab`, the file still contains `512`. Which letter and
+which state will the line about the file show on the next run? What will the
+file contain?
+
+Switch the directive to **Enforce** and save it. Wait a few seconds, then start
+a run on `web-01.lab` and display the file.
+
+**Answer:** the letter is `E`, the state `repaired`, and the file contains
+`4096` again:
+
+```text
+E| repaired      checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was successfully updated
+```
+
+If the line says `compliant` instead of `repaired`, an automatic run came before
+yours.
 
 ## 🔮 Exercise 5: two settings that disagree
 
-On `web-02.lab`, the directive says Enforce and the node says Audit. Connect to
-this machine and replace `4096` with `256` in the file:
+The directive says Enforce. A node also has its own setting: in **Nodes**, open
+`web-01.lab`, then the **Settings** tab, **Policy mode** section.
+
+Still on `web-01.lab`, replace `4096` with `256` in the file:
 
 ```bash
-ssh web-02.lab
 sudo nano /etc/security/limits.d/90-equipe.conf
 ```
 
-**Prediction:** which letter will the line about the file show on the next run?
-What will the file contain? Then check:
+**Prediction:** you are going to set the node `web-01.lab` to Audit, while the
+directive stays in Enforce. Which letter will the line about the file show on
+the next run? What will the file contain? Write your answers before you touch
+the interface.
 
-```bash
-sudo rudder agent run
-cat /etc/security/limits.d/90-equipe.conf
-```
+In the **Policy mode** section of the node, choose **Audit**, then click the
+**Save changes** button of that section: the page has one per section. Confirm,
+start a run, then display the file.
 
 **Answer:** the letter is `A`, the state `non-compliant`, and the file keeps
-`256`. Between a node and a directive, Audit always wins.
+`256`:
+
+```text
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
+```
+
+The confirmation window already said so: "Directives will never be enforced on
+this node, regardless of their policy mode."
+
+This result assumes that overrides are allowed: a node or a directive can then
+choose a mode other than the global setting. Check it in **Administration**,
+**Settings**, **General settings** tab, **Policy mode** section. Under the
+question **Allow overrides on this default setting?**, the **Yes** button is
+selected, and the text to its right confirms it: "Make this setting a default
+only and allow overrides on a per-node or per-directive basis." When overrides
+are allowed, Audit wins between a node and a directive.
 
 **Question:** you could also have left the directive in Audit and set
-`web-01.lab` to Enforce. Would the file have been fixed on that machine?
+`web-01.lab` to Enforce. Would the file have been fixed?
 
-**Answer:** no, for the same reason. One of the two settings in Audit is enough
-to block the fix.
+**Answer:** no, for the same reason. As long as overrides are allowed, one of
+the two settings in Audit is enough to block the fix. When they are not, the
+global setting applies everywhere: the related page explains it, section
+"Where is the mode set".
 
-The trial is over, you can fix both machines. Set `web-02.lab` back to
-**Global mode**, save, then start a run on that machine. The file is back to
-`4096`.
+The trial is over. Set `web-01.lab` back to **Global mode**, save, then start a
+run. The file is back to `4096`.
 
 ## 🚨 Exercise 6: "my directive in Enforce fixes nothing"
 
-On `rudder.lab`, this script changes a setting of the server. Start it without
-reading what it contains:
+Go back to `rudder.lab`:
+
+```bash
+exit
+```
+
+This script changes a setting in Rudder. Start it without reading what it
+contains:
 
 ```bash
 ~/exercice-6.sh
 ```
 
-On `web-01.lab`, replace `4096` with `128` in the file, then start a run. The
-file keeps `128`. Yet the directive `limites equipe` is still in Enforce.
+Connect to `web-01.lab` again, replace `4096` with `128` in the file, then start
+a run. The file keeps `128`. Yet the directive `limites equipe` is still in
+Enforce.
 
 **What is wrong?** Start with the line about the file in the run: which letter
 does it show? Then look for the setting that can explain it.
 
-**Answer:** the letter is `A`. The directive is in Enforce, so it is the node that
+**Answer:** the letter is `A`: a setting in Audit won. First check overrides, at
+the same place as in exercise 5. If they were forbidden, the global setting
+alone could explain the `A`. They are allowed: the `A` therefore comes from the
+directive or from the node. The directive is in Enforce, so it is the node that
 is in Audit. The page of `web-01.lab`, **Settings** tab, confirms it.
 
 Fix this setting, then start a run: the line shows `E| repaired` and the file
@@ -228,12 +251,9 @@ In the interface:
 Keep the group `Serveurs web`, the rule `Journaux du portail` and the directive
 `rotation portail`: the challenge needs them.
 
-On each agent, start a run, then display the file one last time:
-
-```bash
-sudo rudder agent run
-cat /etc/security/limits.d/90-equipe.conf
-```
+On `web-01.lab`, where you are, start a run, then display the file one last
+time. Do the same on `web-02.lab`: go back to `rudder.lab` with `exit`, then
+connect to `web-02.lab`.
 
 It contains `* soft nofile 4096`, as at the start, and the run no longer mentions
 it. From your own computer, check that the challenge has not been started:
