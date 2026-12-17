@@ -166,7 +166,15 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 | `rudder-auditer-sans-appliquer` | Vérifier une machine sans la modifier : Audit et Enforce | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/) |
 | `rudder-diagnostiquer-une-non-conformite` | Trouver pourquoi une règle est sous 100 % | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/) |
 
-_11 labs, table générée par `scripts/gen_catalog.py`._
+### Rudder avancé
+
+Écrire ses propres techniques et étendre le serveur.
+
+| Lab (id) | Titre | Niveau | Runtime | Guide compagnon |
+|---|---|---|---|---|
+| `rudder-sauvegarder-restaurer` | Remettre une règle supprimée et sauvegarder le serveur Rudder | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/) |
+
+_12 labs, table générée par `scripts/gen_catalog.py`._
 <!-- LABS:END -->
 
 ## Contribuer
