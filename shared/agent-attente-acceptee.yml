@@ -1,0 +1,71 @@
+---
+# Accepte le node de la machine courante s'il attend encore sur le serveur,
+# puis joue un premier run. Le pendant de agent-en-attente.yml, pour le
+# nettoyage d'un lab dont l'apprenant n'a pas accepté la machine. Ne fait rien
+# si le node n'est pas en attente : agent-installe.yml, joué ensuite, se charge
+# des autres cas.
+#
+# Sans ce geste, agent-installe.yml réinstallerait l'agent, et l'ancien node
+# resterait dans la liste des machines en attente.
+#
+# Attend `rudder_serveur` (nom d'inventaire du serveur).
+- name: Lire l'identifiant du node
+  ansible.builtin.command: cat /opt/rudder/etc/uuid.hive
+  register: rudder_uuid_attente
+  changed_when: false
+  failed_when: false
+
+- name: Lister les machines en attente sur le serveur
+  delegate_to: "{{ rudder_serveur }}"
+  ansible.builtin.command:
+    argv:
+      - curl
+      - -k
+      - -s
+      - -H
+      - "@/var/rudder/run/api-token-header"
+      - https://localhost/rudder/api/latest/nodes/pending
+  register: rudder_attente_liste
+  changed_when: false
+
+- name: Accepter le node et jouer un premier run
+  when: >-
+    rudder_uuid_attente.rc == 0
+    and (rudder_uuid_attente.stdout | trim)
+        in (((rudder_attente_liste.stdout | from_json).data.nodes | default([])) | map(attribute='id') | list)
+  block:
+    # Un node à la fois, pour la raison donnée dans agent-installe.yml.
+    - name: Accepter le node
+      delegate_to: "{{ rudder_serveur }}"
+      throttle: 1
+      ansible.builtin.command:
+        argv:
+          - curl
+          - -k
+          - -s
+          - -f
+          - -X
+          - POST
+          - -H
+          - "@/var/rudder/run/api-token-header"
+          - -H
+          - "Content-Type: application/json"
+          - --data
+          - '{"status":"accepted"}'
+          - "https://localhost/rudder/api/latest/nodes/pending/{{ rudder_uuid_attente.stdout | trim }}"
+      changed_when: true
+
+    - name: Oublier les échecs de mise à jour d'avant l'acceptation
+      ansible.builtin.command: rudder agent reset
+      changed_when: true
+
+    - name: Jouer un premier run complet
+      ansible.builtin.command: rudder agent run
+      register: rudder_premier_run_attente
+      until: >-
+        rudder_premier_run_attente.rc == 0
+        and 'Reports sent' in rudder_premier_run_attente.stdout
+        and not (rudder_premier_run_attente.stdout is search('\|\s+error\s'))
+      retries: 48
+      delay: 10
+      changed_when: true
