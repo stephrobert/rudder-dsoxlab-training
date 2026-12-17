@@ -65,7 +65,18 @@ def test_les_indices_sont_ecrits_dans_les_deux_langues(rel: str) -> None:
         )
 
 
-@pytest.mark.parametrize("rel", labs())
+def _est_une_epreuve(rel: str) -> bool:
+    lab = yaml.safe_load((LABS / rel / "lab.yaml").read_text(encoding="utf-8")) or {}
+    return lab.get("lab_type") == "capstone"
+
+
+@pytest.mark.parametrize("rel", [r for r in labs() if _est_une_epreuve(r)])
+def test_une_epreuve_ne_donne_aucun_indice(rel: str) -> None:
+    """Une épreuve mesure ce que l'apprenant sait seul : elle ne vend rien."""
+    assert not indices_en_clair(rel), f"{rel} : une épreuve ne donne aucun indice."
+
+
+@pytest.mark.parametrize("rel", [r for r in labs() if not _est_une_epreuve(r)])
 def test_quatre_indices_dont_le_premier_est_le_moins_cher(rel: str) -> None:
     """Convention de ce catalogue : quatre indices, le premier à 5 points."""
     couts = [i["cost"] for i in indices_en_clair(rel)]
