@@ -1,0 +1,111 @@
+id: rudder-epreuve-bases
+title: "Exam: Rudder basics"
+level: r1
+section: r1
+difficulty: intermediate
+description: |
+  Both web servers become metric collectors. Accept the machine that waits,
+  target both agents with a property and a dynamic group, then let Rudder
+  install the exporter, create an account and write a file whose value comes
+  from a property of each node. A check in Audit mode must report a gap
+  without fixing it. No hint, no feedback before the end.
+skills:
+  - node-acceptance
+  - node-properties
+  - dynamic-groups
+  - package-management
+  - user-management
+  - configuration-files
+  - audit-mode
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuve-bases/
+lab_type: capstone
+feedback: verdict
+exam_passing_score: 80
+# Une compétence par contrôle bloquant : oublier l'une d'elles échoue l'épreuve,
+# quel que soit le score. Le seuil reste pour l'exporteur, le site publié et la
+# dérive.
+exam_blocking_checks:
+  - test_web_02_est_acceptee
+  - test_le_groupe_contient_les_deux_agents
+  - test_le_compte_supervision_existe
+  - test_le_serveur_n_a_rien_recu
+  - test_le_fichier_suit_la_propriete
+  - test_la_directive_en_audit_n_a_rien_change
+  - test_l_ecart_de_telnet_remonte_au_serveur
+estimated_time: 90m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+# Le moteur ne montre jamais ces critères pendant `check` : une épreuve ne donne
+# rien. Le site les lit après l'envoi du résultat.
+criteria:
+  - id: acceptation
+    label: "web-02.lab is accepted"
+    tests:
+      - test_web_02_est_acceptee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/agents/
+  - id: groupe
+    label: "The dynamic group contains both agents and not the server, thanks to a property"
+    tests:
+      - test_le_groupe_contient_les_deux_agents
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: exporteur
+    label: "The exporter runs on both agents"
+    tests:
+      - test_l_exporteur_tourne_sur_les_agents
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: compte
+    label: "The supervision account exists on both agents"
+    tests:
+      - test_le_compte_supervision_existe
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: pas-ailleurs
+    label: "The server received nothing"
+    tests:
+      - test_le_serveur_n_a_rien_recu
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: fichier
+    label: "Each agent publishes the site carried by its own property"
+    tests:
+      - test_chaque_agent_publie_son_site
+      - test_le_fichier_suit_la_propriete
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
+  - id: audit
+    label: "The check in Audit mode changes nothing and reports the gap"
+    tests:
+      - test_la_directive_en_audit_n_a_rien_change
+      - test_l_ecart_de_telnet_remonte_au_serveur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/
+  - id: derive
+    label: "An edited file is restored on the next run"
+    tests:
+      - test_une_derive_est_reparee_au_run_suivant
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/fichiers-modeles/

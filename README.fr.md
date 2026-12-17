@@ -165,6 +165,7 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 | `rudder-challenge-configurer-le-parc` | Challenge : faire d'un serveur nu le portail interne avec Rudder | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/challenge-configurer-le-parc/) |
 | `rudder-auditer-sans-appliquer` | Vérifier une machine sans la modifier : Audit et Enforce | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/) |
 | `rudder-diagnostiquer-une-non-conformite` | Trouver pourquoi une règle est sous 100 % | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/) |
+| `rudder-epreuve-bases` | Épreuve : les bases de Rudder | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuve-bases/) |
 
 ### Rudder avancé
 
@@ -174,7 +175,7 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 |---|---|---|---|---|
 | `rudder-sauvegarder-restaurer` | Remettre une règle supprimée et sauvegarder le serveur Rudder | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/) |
 
-_12 labs, table générée par `scripts/gen_catalog.py`._
+_13 labs, table générée par `scripts/gen_catalog.py`._
 <!-- LABS:END -->
 
 ## Contribuer
