@@ -1,0 +1,84 @@
+id: rudder-sauvegarder-restaurer
+title: "Bring back a deleted rule and back up the Rudder server"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  During the night, a script deleted a rule, and a file on a node has drifted
+  since. Find who deleted it and when, bring it back without losing what was
+  changed afterwards, then make a complete, encrypted backup of the server and
+  copy it to another machine.
+skills:
+  - change-logs
+  - restore
+  - backup
+  - gpg
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+lab_type: lab
+estimated_time: 75m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: true
+  persistence_after_reboot: false
+
+criteria:
+  - id: revenue
+    label: "The deleted rule is back, with its id, its directive and its group"
+    tests:
+      - test_la_regle_revient_avec_son_identifiant
+      - test_la_regle_garde_sa_directive_et_son_groupe
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: reparee
+    label: "The file on web-01.lab is repaired"
+    tests:
+      - test_le_fichier_de_web_01_est_repare
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: intacts
+    label: "What was changed after the deletion is still there"
+    tests:
+      - test_les_changements_suivants_sont_intacts
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: auteur
+    label: "The answer names who deleted the rule, and when"
+    tests:
+      - test_la_reponse_nomme_l_auteur_et_l_heure
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: complete
+    label: "The backup holds the six files, each one readable"
+    tests:
+      - test_la_sauvegarde_est_complete
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: protegee
+    label: "Only root can read the backup"
+    tests:
+      - test_seul_root_lit_la_sauvegarde
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: copiee
+    label: "An encrypted copy on web-01.lab opens with the password"
+    tests:
+      - test_la_copie_chiffree_s_ouvre_sur_web_01
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+
+feedback: full

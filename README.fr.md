@@ -167,7 +167,15 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 | `rudder-diagnostiquer-une-non-conformite` | Trouver pourquoi une règle est sous 100 % | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/) |
 | `rudder-epreuve-bases` | Épreuve : les bases de Rudder | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuve-bases/) |
 
-_12 labs, table générée par `scripts/gen_catalog.py`._
+### Rudder avancé
+
+Écrire ses propres techniques et étendre le serveur.
+
+| Lab (id) | Titre | Niveau | Runtime | Guide compagnon |
+|---|---|---|---|---|
+| `rudder-sauvegarder-restaurer` | Remettre une règle supprimée et sauvegarder le serveur Rudder | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/) |
+
+_13 labs, table générée par `scripts/gen_catalog.py`._
 <!-- LABS:END -->
 
 ## Contribuer

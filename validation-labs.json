@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-17 18:12:36",
+  "genere_le": "2026-12-17 19:42:19",
   "dsoxlab": "dsoxlab 0.13.6",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -146,6 +146,18 @@
       "duree_s": 208.5,
       "pourquoi": "",
       "date": "2026-12-16"
+    },
+    "rudder-sauvegarder-restaurer": {
+      "id": "rudder-sauvegarder-restaurer",
+      "chemin": "rudder-sauvegarder-restaurer",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "8/8",
+      "duree_s": 308.3,
+      "pourquoi": "",
+      "date": "2026-12-17"
     }
   }
 }
