@@ -44,8 +44,8 @@ agents. Your account has `sudo` rights on the three machines.
 
 Do not install anything by hand: Rudder must do it.
 
-You pass the exam with 80 % of the checks of the grading. Some points are
-eliminating: points 1, 2, 5, 7 and 8, and the account `supervision` of
+You pass the exam with 80 % of the grading checks. Some points are
+eliminatory: points 1, 2, 5, 7 and 8, and the account `supervision` of
 point 3. If one of them is missing, you fail the exam, whatever your score.
 
 ## Landmarks

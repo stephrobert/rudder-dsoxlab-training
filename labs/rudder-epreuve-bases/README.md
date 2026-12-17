@@ -19,8 +19,8 @@ Ten tests read the state of the server and of both agents. Some of them undo
 part of the work to see whether Rudder does it again: they edit a file and
 change a property, then set the property back to its value.
 
-You pass the exam with 80 % of the checks of the grading. Some checks are
-eliminating: the instructions name them. If one of them fails, you fail the
+You pass the exam with 80 % of the grading checks. Some checks are
+eliminatory: the instructions name them. If one of them fails, you fail the
 exam, whatever your score. The check gives the score and the verdict, nothing
 else: it does not say which test failed.
 
