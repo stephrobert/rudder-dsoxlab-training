@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import sys
 
-EN_ATTENTE = frozenset({"rudder-auditer-sans-appliquer", "rudder-epreuve-bases"})
+EN_ATTENTE = frozenset({"rudder-auditer-sans-appliquer", "rudder-epreuve-bases", "rudder-sauvegarder-restaurer"})
 
 
 def trier(rapport: dict, en_attente: frozenset[str] = EN_ATTENTE) -> tuple[list[str], list[str]]:
