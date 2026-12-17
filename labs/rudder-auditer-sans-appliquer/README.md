@@ -187,9 +187,11 @@ this node, regardless of their policy mode."
 
 This result assumes that overrides are allowed: a node or a directive can then
 choose a mode other than the global setting. Check it in **Administration**,
-**Settings**, **General settings** tab, **Policy mode** section. To the question
-**Allow overrides on this default setting?**, the selected answer is **Yes**.
-When overrides are allowed, Audit wins between a node and a directive.
+**Settings**, **General settings** tab, **Policy mode** section. Under the
+question **Allow overrides on this default setting?**, the **Yes** button is
+selected, and the text to its right confirms it: "Make this setting a default
+only and allow overrides on a per-node or per-directive basis." When overrides
+are allowed, Audit wins between a node and a directive.
 
 **Question:** you could also have left the directive in Audit and set
 `web-01.lab` to Enforce. Would the file have been fixed?

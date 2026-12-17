@@ -189,9 +189,11 @@ on this node, regardless of their policy mode. »
 Ce résultat suppose que la surcharge est permise : un node ou une directive
 peut alors choisir un autre mode que le réglage global. Vérifiez-le dans
 **Administration**, **Settings**, onglet **General settings**, rubrique
-**Policy mode**. À la question **Allow overrides on this default setting?**, la
-réponse choisie est **Yes**. Quand la surcharge est permise, Audit l'emporte
-entre un node et une directive.
+**Policy mode**. Sous la question **Allow overrides on this default setting?**,
+le bouton **Yes** est sélectionné, et le texte à sa droite le confirme : « Make
+this setting a default only and allow overrides on a per-node or per-directive
+basis. » Quand la surcharge est permise, Audit l'emporte entre un node et une
+directive.
 
 **Question :** vous auriez aussi pu laisser la directive en Audit et mettre
 `web-01.lab` en Enforce. Le fichier aurait-il été corrigé ?
