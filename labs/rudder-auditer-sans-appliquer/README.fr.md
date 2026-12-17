@@ -119,92 +119,118 @@ serveur a reçu l'écart.
 **Prédiction :** vous relancez un run sans rien changer. L'écart sera-t-il
 encore là ? Lancez un run pour vérifier.
 
-**Réponse :** oui, avec la même ligne. Une directive en Audit signale l'écart à
-chaque run. Elle ne le fait jamais disparaître.
+**Réponse :** oui, avec la même ligne :
 
-## 🎯 Exercice 4 : corriger une seule machine
+```text
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
+```
 
-Vous voulez maintenant corriger `web-01.lab`, et garder `web-02.lab` en simple
-vérification. Les deux machines reçoivent la même directive.
+Une directive en Audit signale l'écart à chaque run. Elle ne le fait jamais
+disparaître.
 
-Un node a son propre réglage : dans **Nodes**, ouvrez la machine, puis l'onglet
-**Settings**, rubrique **Policy mode**.
+## 🎯 Exercice 4 : passer la directive en Enforce
 
-**À vous :** complétez ce tableau avant de toucher à l'interface.
+L'essai en Audit vous a montré l'écart sans rien toucher. Vous voulez maintenant
+que la directive corrige le fichier sur les deux machines.
 
-| Réglage | Valeur |
-|---|---|
-| Directive `limites equipe` | ? |
-| Node `web-02.lab` | ? |
-| Node `web-01.lab` | ne change pas |
+**À vous :** quel réglage changez-vous, et sur quelle page ?
 
-**Réponse :** **Enforce** pour la directive, **Audit** pour `web-02.lab`.
+**Réponse :** le champ **Policy mode** de la directive `limites equipe`, onglet
+**Information**, à passer sur **Enforce**. Les deux nodes restent sur
+**Global mode**.
 
-**Question :** par lequel des deux réglages faut-il commencer ?
+**Prédiction :** sur `web-01.lab`, le fichier contient toujours `512`. Quelle
+lettre et quel état portera la ligne du fichier au prochain run ? Que contiendra
+le fichier ?
 
-**Réponse :** par `web-02.lab`. Si la directive passe d'abord en Enforce, un run
-automatique peut corriger `web-02.lab` avant que vous l'ayez protégée.
+Passez la directive en **Enforce** et enregistrez-la. Attendez quelques
+secondes, puis lancez un run sur `web-01.lab` et affichez le fichier.
 
-Réglez `web-02.lab` et cliquez sur le bouton **Save changes** de la rubrique
-**Policy mode** : la page en a un par rubrique. Passez ensuite la
-directive en **Enforce** et enregistrez-la. Attendez quelques secondes, puis
-lancez un run sur `web-01.lab` et affichez le fichier :
+**Réponse :** la lettre est `E`, l'état `repaired`, et le fichier contient de
+nouveau `4096` :
 
 ```text
 E| repaired      checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf was successfully updated
 ```
 
-Le fichier contient de nouveau `4096`. Si la ligne dit `compliant` au lieu de
-`repaired`, un run automatique est passé avant le vôtre.
+Si la ligne dit `compliant` au lieu de `repaired`, un run automatique est passé
+avant le vôtre.
 
 ## 🔮 Exercice 5 : deux réglages qui se contredisent
 
-Sur `web-02.lab`, la directive dit Enforce et le node dit Audit. Connectez-vous
-à cette machine et remplacez `4096` par `256` dans le fichier :
+La directive dit Enforce. Un node a aussi son propre réglage : dans **Nodes**,
+ouvrez `web-01.lab`, puis l'onglet **Settings**, rubrique **Policy mode**.
+
+Toujours sur `web-01.lab`, remplacez `4096` par `256` dans le fichier :
 
 ```bash
-ssh web-02.lab
 sudo nano /etc/security/limits.d/90-equipe.conf
 ```
 
-**Prédiction :** quelle lettre portera la ligne du fichier au prochain run ? Que
-contiendra le fichier ? Lancez un run, puis affichez le fichier pour vérifier.
+**Prédiction :** vous allez mettre le node `web-01.lab` en Audit, alors que la
+directive reste en Enforce. Quelle lettre portera la ligne du fichier au
+prochain run ? Que contiendra le fichier ? Écrivez vos réponses avant de toucher
+à l'interface.
+
+Dans la rubrique **Policy mode** du node, choisissez **Audit**, puis cliquez sur
+le bouton **Save changes** de cette rubrique : la page en a un par rubrique.
+Confirmez, lancez un run, puis affichez le fichier.
 
 **Réponse :** la lettre est `A`, l'état `non-compliant`, et le fichier garde
-`256`. Sur ce serveur, la surcharge est permise : un node ou une directive
-peut choisir un autre mode que le réglage global. Quand la surcharge est
-permise, Audit l'emporte entre un node et une directive.
+`256` :
+
+```text
+A| non-compliant checkGenericFileContent   File                      /etc/security/lim| The file /etc/security/limits.d/90-equipe.conf could not be updated
+```
+
+La fenêtre de confirmation le disait déjà : « Directives will never be enforced
+on this node, regardless of their policy mode. »
+
+Ce résultat suppose que la surcharge est permise : un node ou une directive
+peut alors choisir un autre mode que le réglage global. Vérifiez-le dans
+**Administration**, **Settings**, onglet **General settings**, rubrique
+**Policy mode**. À la question **Allow overrides on this default setting?**, la
+réponse choisie est **Yes**. Quand la surcharge est permise, Audit l'emporte
+entre un node et une directive.
 
 **Question :** vous auriez aussi pu laisser la directive en Audit et mettre
-`web-01.lab` en Enforce. Le fichier aurait-il été corrigé sur cette machine ?
+`web-01.lab` en Enforce. Le fichier aurait-il été corrigé ?
 
 **Réponse :** non, pour la même raison. Tant que la surcharge est permise, un
 seul des deux réglages en Audit suffit à bloquer la correction. Si elle est
-interdite, le réglage global s'applique partout : la page explique où se
-trouve ce réglage.
+interdite, le réglage global s'applique partout : la page associée l'explique,
+section « Où se règle le mode ».
 
-L'essai est terminé, vous pouvez corriger les deux machines. Remettez
-`web-02.lab` sur **Global mode**, enregistrez, puis lancez un run sur cette
-machine. Le fichier revient à `4096`.
+L'essai est terminé. Remettez `web-01.lab` sur **Global mode**, enregistrez,
+puis lancez un run. Le fichier revient à `4096`.
 
 ## 🚨 Exercice 6 : « ma directive en Enforce ne répare rien »
 
-Sur `rudder.lab`, ce script change un réglage du serveur. Lancez-le sans lire
-son contenu :
+Revenez sur `rudder.lab` :
+
+```bash
+exit
+```
+
+Ce script change un réglage dans Rudder. Lancez-le sans lire son contenu :
 
 ```bash
 ~/exercice-6.sh
 ```
 
-Sur `web-01.lab`, remplacez `4096` par `128` dans le fichier, puis lancez un
-run. Le fichier garde `128`. Pourtant, la directive `limites equipe` est
-toujours en Enforce.
+Reconnectez-vous à `web-01.lab`, remplacez `4096` par `128` dans le fichier,
+puis lancez un run. Le fichier garde `128`. Pourtant, la directive
+`limites equipe` est toujours en Enforce.
 
 **Qu'est-ce qui ne va pas ?** Commencez par la ligne du fichier dans le run :
 quelle lettre porte-t-elle ? Cherchez ensuite quel réglage peut l'expliquer.
 
-**Réponse :** la lettre est `A`. La directive est en Enforce, c'est donc le node
-qui est en Audit. La page de `web-01.lab`, onglet **Settings**, le confirme.
+**Réponse :** la lettre est `A` : un réglage en Audit l'a emporté. Vérifiez
+d'abord la surcharge, au même endroit qu'à l'exercice 5. Si elle était
+interdite, le réglage global suffirait à expliquer le `A`. Elle est permise :
+le `A` vient donc de la directive ou du node. La directive est en Enforce, c'est
+donc le node qui est en Audit. La page de `web-01.lab`, onglet **Settings**, le
+confirme.
 
 Corrigez ce réglage, puis lancez un run : la ligne porte `E| repaired` et le
 fichier contient `4096`.
@@ -226,7 +252,9 @@ Dans l'interface :
 Gardez le groupe `Serveurs web`, la règle `Journaux du portail` et la directive
 `rotation portail` : le challenge en a besoin.
 
-Sur chaque agent, lancez un run, puis affichez le fichier une dernière fois.
+Sur `web-01.lab`, où vous êtes, lancez un run, puis affichez le fichier une
+dernière fois. Faites de même sur `web-02.lab` : revenez sur `rudder.lab` avec
+`exit`, puis connectez-vous à `web-02.lab`.
 
 Il contient `* soft nofile 4096`, comme au départ, et le run ne parle plus de
 lui. Depuis votre poste, vérifiez que le challenge n'est pas commencé :
