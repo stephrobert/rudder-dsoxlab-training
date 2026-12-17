@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-17 18:38:07",
+  "genere_le": "2026-12-17 19:42:19",
   "dsoxlab": "dsoxlab 0.13.6",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -11,9 +11,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "4/4",
-      "duree_s": 98.1,
+      "duree_s": 102.1,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-17"
     },
     "rudder-challenge-configurer-le-parc": {
       "id": "rudder-challenge-configurer-le-parc",
@@ -87,6 +87,18 @@
       "pourquoi": "",
       "date": "2026-12-16"
     },
+    "rudder-epreuve-bases": {
+      "id": "rudder-epreuve-bases",
+      "chemin": "rudder-epreuve-bases",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "10/10",
+      "duree_s": 564.1,
+      "pourquoi": "",
+      "date": "2026-12-17"
+    },
     "rudder-gerer-des-utilisateurs": {
       "id": "rudder-gerer-des-utilisateurs",
       "chemin": "rudder-gerer-des-utilisateurs",
@@ -143,7 +155,7 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "8/8",
-      "duree_s": 324.9,
+      "duree_s": 308.3,
       "pourquoi": "",
       "date": "2026-12-17"
     }
