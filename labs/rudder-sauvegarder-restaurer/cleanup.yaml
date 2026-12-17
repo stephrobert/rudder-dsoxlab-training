@@ -66,6 +66,10 @@
         - /root/reponse-suppression.txt
         - /root/mot-de-passe-sauvegarde
         - "/home/{{ ansible_user | default('ansible') }}/sauvegarde-rudder.tar.gpg"
+        # Les traces du cours : dossier d'essai, copie chiffrée, trousseau de gpg.
+        - /root/essai
+        - /root/.gnupg
+        - "/home/{{ ansible_user | default('ansible') }}/etc.tar.gz.gpg"
 
 - name: Retirer les fichiers et les copies des agents
   hosts: lab_agent:lab_demo
@@ -78,8 +82,14 @@
           - /etc/consignes-exploitation.txt
           - /etc/message-equipe.txt
           - /etc/banniere-connexion.txt
+          - /etc/essai-exploitation.conf
 
-    - name: Retirer les copies chiffrées
+    - name: Retirer les copies chiffrées, l'archive déchiffrée du cours et le trousseau de gpg
       ansible.builtin.file:
-        path: "/home/{{ ansible_user | default('ansible') }}/sauvegarde-rudder.tar.gpg"
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
         state: absent
+      loop:
+        - sauvegarde-rudder.tar.gpg
+        - etc.tar.gz.gpg
+        - essai.tar.gz
+        - .gnupg

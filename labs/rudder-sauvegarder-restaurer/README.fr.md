@@ -25,7 +25,7 @@ Dans l'interface, les règles `Message d'équipe` et `Bannière de connexion`
 servent au challenge. N'y touchez pas pendant le cours. Le groupe
 `Serveurs web` contient `web-01.lab` et `web-02.lab`.
 
-## 🗑️ Exercice 1 : supprimer une règle et regarder la machine
+## ⏸️ Exercice 1 : désactiver une règle et regarder la machine
 
 Dans **Configurations**, puis **Directives**, créez une directive nommée
 `essai exploitation` avec la technique **File content**. Remplissez l'onglet
@@ -52,81 +52,74 @@ cat /etc/essai-exploitation.conf
 
 **Réponse :** `version 1`.
 
-Dans l'interface, supprimez la règle `Essai exploitation`. Gardez la
-directive. Attendez quelques secondes, le temps que le serveur prépare les
-nouvelles politiques. Sur `web-02.lab`, recevez le changement, puis modifiez le fichier à
-la main :
+Une règle peut s'arrêter sans être supprimée. Sur la page de la règle
+`Essai exploitation`, ouvrez le menu **Actions**, choisissez **Disable**, puis
+confirmez avec le bouton **Disable** de la fenêtre. Sur `web-02.lab`, recevez
+le changement, puis modifiez le fichier à la main :
 
 ```bash
 sudo rudder agent update
 echo modifie | sudo tee /etc/essai-exploitation.conf
 ```
 
-**À vous :** un run va-t-il remettre `version 1` ?
+**À vous :** un run va-t-il remettre `version 1` ? Lancez-le, puis relisez le
+fichier.
+
+**Réponse :** non, le fichier affiche `modifie`. Une règle désactivée ne tient
+plus rien, comme une règle supprimée, et le run ne signale rien.
+
+Si le fichier affiche de nouveau `version 1`, l'agent a reçu les politiques
+d'avant la désactivation : le serveur les prépare encore. Attendez une minute,
+puis recommencez `update`, la modification et le run.
+
+## 🔍 Exercice 2 : lire ce qu'une modification a changé
+
+Ouvrez **Configurations**, puis **Change logs**. Le journal liste aussi la
+suppression de la règle `Consignes d'exploitation` par le compte
+`script-nocturne`. Elle appartient au challenge : ne l'ouvrez pas pour la
+restaurer pendant le cours. Sinon le challenge démarre à moitié fait, et le
+contrôle de fin de cours ne donne pas 0.
+
+**À vous :** trouvez la ligne de votre désactivation. Qui en est l'auteur, et
+qu'est-ce qui a changé ?
+
+**Réponse :** `admin`, sur la ligne « Rule Essai exploitation modified ».
+Cliquez dessus : l'encadré **Activation status** montre l'ancienne valeur
+`true` sur fond rouge et la nouvelle, `false`, sur fond vert. L'heure de la
+ligne est celle du serveur, en UTC : l'en-tête de la page l'écrit (« dates in
+server time (Etc/UTC) »).
+
+Le dépôt Git du serveur garde le même changement. Revenez sur `rudder.lab`
+avec `exit`. Le dépôt appartient au compte `rudder-webapp` : lancez Git sous ce
+compte, et affichez le dernier commit avec la liste des fichiers touchés :
 
 ```bash
-sudo rudder agent run
-cat /etc/essai-exploitation.conf
+sudo -u rudder-webapp git -C /var/rudder/configuration-repository show --stat HEAD
 ```
 
-**Réponse :** non, le fichier affiche `modifie`. Plus aucune règle ne le
-tient. Le run n'échoue pas et rien ne vous alerte : la machine dérive en
-silence.
+**À vous :** quel fichier a changé, et de combien de lignes ?
 
-## 🔍 Exercice 2 : retrouver qui a supprimé la règle
+**Réponse :** un seul, `rules/<identifiant>.xml`, avec l'identifiant relevé à
+l'exercice 1 : une ligne ajoutée, une ligne retirée. Relancez la commande sans
+`--stat` pour lire ces deux lignes : `<isEnabled>true</isEnabled>` est devenu
+`<isEnabled>false</isEnabled>`.
 
-Ouvrez **Configurations**, puis **Change logs**. Chaque ligne donne une date,
-un utilisateur et une description.
+## ↩️ Exercice 3 : remettre la règle dans l'état d'avant
 
-**À vous :** trouvez la ligne de votre suppression. Qui en est l'auteur ?
+Dans **Change logs**, cliquez sur la ligne « Rule Essai exploitation
+modified », pas sur celle de `Consignes d'exploitation`. L'encadré
+« Restore previous state of item » propose l'état `Before`, c'est-à-dire la
+règle avant votre modification. Cliquez sur **Restore**, puis sur **Confirm**.
 
-**Réponse :** `admin`, sur une ligne « Rule … deleted ». Un changement fait par
-un script avec un compte API porte le nom de ce compte.
+**À vous :** comment vérifier que la machine est de nouveau tenue ?
 
-Le dépôt Git du serveur garde les mêmes changements. Revenez sur `rudder.lab`
-avec `exit`, puis lisez les derniers commits :
+**Réponse :** sur `web-02.lab`, recevez les politiques et lancez un run, puis
+relisez le fichier. Il affiche de nouveau `version 1` : la règle est active, et
+le run a réparé le fichier. S'il affiche encore `modifie`, attendez une minute
+et recommencez `update` puis le run.
 
-```bash
-sudo git -C /var/rudder/configuration-repository log -n 3
-```
-
-**Question :** pourquoi Git refuse-t-il ?
-
-**Réponse :** le dépôt appartient au compte `rudder-webapp`, et Git ne lit pas
-un dépôt qui appartient à un autre compte (`detected dubious ownership`).
-Corrigez la commande en la lançant sous ce compte :
-
-```bash
-sudo -u rudder-webapp git -C /var/rudder/configuration-repository log -n 3
-```
-
-Le premier commit est celui de votre suppression, avec son auteur et son heure.
-
-## ↩️ Exercice 3 : remettre la règle, et elle seule
-
-Avant de restaurer, créez un témoin : un groupe statique `Témoin`, vide. Il est
-créé après la suppression, donc il doit survivre à la restauration.
-
-Dans **Change logs**, cliquez sur la ligne de la suppression. L'encadré
-« Restore previous state of item » propose l'état `Before`. Cliquez sur
-**Restore**, puis sur **Confirm**.
-
-**À vous :** que vérifiez-vous avant de conclure ?
-
-**Réponse :** trois choses. La règle `Essai exploitation` est revenue avec
-l'identifiant relevé à l'exercice 1, la même directive et le même groupe. Le
-groupe `Témoin` existe toujours. Et le fichier de `web-02.lab` est réparé :
-
-```bash
-ssh web-02.lab
-sudo rudder agent update
-sudo rudder agent run
-cat /etc/essai-exploitation.conf
-```
-
-Le fichier affiche de nouveau `version 1`. Si vous aviez recréé la règle à la
-main, elle aurait un nouvel identifiant. Avec **Rollback**, ou avec
-**Policy Backup**, le groupe `Témoin` aurait disparu.
+La restauration n'a touché que cette règle : le reste de la configuration est
+resté tel quel.
 
 Revenez sur `rudder.lab` avec `exit`.
 
@@ -217,20 +210,15 @@ gpg --decrypt --output essai.tar.gz etc.tar.gz.gpg
 **À vous :** que répond `gpg` si vous saisissez `mauvais` ?
 
 **Réponse :** `decryption failed: Bad session key`, et aucun fichier n'est
-créé. Relancez la commande avec `Essai-Lab`, puis listez l'archive :
-
-```bash
-tar -tzf essai.tar.gz
-```
-
-La liste est la même que sur le serveur. C'est la seule preuve qu'une copie
-sert : elle s'ouvre sur une autre machine.
+créé. Relancez la commande avec `Essai-Lab`, puis listez l'archive comme à
+l'exercice 5. La liste est la même que sur le serveur. C'est la seule preuve
+qu'une copie sert : elle s'ouvre sur une autre machine.
 
 ## 🧹 Nettoyage
 
 Dans l'interface, supprimez d'abord la règle `Essai exploitation`, puis la
-directive `essai exploitation` et le groupe `Témoin`. Sans règle, plus rien ne
-recrée le fichier d'essai.
+directive `essai exploitation`. Sans règle, plus rien ne recrée le fichier
+d'essai.
 
 Sur `web-02.lab`, où vous êtes, recevez ce changement et retirez vos fichiers :
 

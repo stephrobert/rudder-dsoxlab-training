@@ -25,7 +25,7 @@ In the interface, the rules `Message d'équipe` and `Bannière de connexion` are
 used by the challenge. Do not touch them during the course. The group
 `Serveurs web` holds `web-01.lab` and `web-02.lab`.
 
-## 🗑️ Exercise 1: delete a rule and look at the machine
+## ⏸️ Exercise 1: disable a rule and look at the machine
 
 In **Configurations**, then **Directives**, create a directive named
 `essai exploitation` with the technique **File content**. Fill in the
@@ -38,8 +38,8 @@ In **Configurations**, then **Directives**, create a directive named
 | Content of the file | `version 1` |
 
 Then create the rule `Essai exploitation`, which applies this directive to the
-group `Serveurs web`. Write down its id: it is the string after `/rule/` in the
-address of its page.
+group `Serveurs web`. Note its identifier: it is the string of characters
+after `/rule/` in the address of its page.
 
 Connect to `web-02.lab`, receive the rule and read the file:
 
@@ -52,78 +52,72 @@ cat /etc/essai-exploitation.conf
 
 **Answer:** `version 1`.
 
-In the interface, delete the rule `Essai exploitation`. Keep the directive.
-Wait a few seconds, while the server prepares the new policies. On
-`web-02.lab`, receive the change, then edit the file by hand:
+A rule can be stopped without being deleted. On the page of the rule
+`Essai exploitation`, open the **Actions** menu, choose **Disable**, then
+confirm with the **Disable** button of the window. On `web-02.lab`, receive
+the change, then edit the file by hand:
 
 ```bash
 sudo rudder agent update
 echo modifie | sudo tee /etc/essai-exploitation.conf
 ```
 
-**Your turn:** will a run put `version 1` back?
+**Your turn:** will a run put `version 1` back? Run it, then read the file
+again.
+
+**Answer:** no, the file shows `modifie`. A disabled rule holds nothing any
+more, like a deleted rule, and the run reports nothing.
+
+If the file shows `version 1` again, the agent received the policies from
+before the change: the server is still preparing them. Wait a minute, then do
+the `update`, the edit and the run again.
+
+## 🔍 Exercise 2: read what a change changed
+
+Open **Configurations**, then **Change logs**. The log also lists the deletion
+of the rule `Consignes d'exploitation` by the account `script-nocturne`. It
+belongs to the challenge: do not open it to restore it during the course.
+Otherwise the challenge starts half done, and the check at the end of the
+course does not give 0.
+
+**Your turn:** find the line of your change. Who made it, and what changed?
+
+**Answer:** `admin`, on the line "Rule Essai exploitation modified". Click it:
+the **Activation status** box shows the old value `true` on a red background
+and the new one, `false`, on a green background. The time of the line is the
+server's, in UTC: the page header says so ("dates in server time (Etc/UTC)").
+
+The server's Git repository keeps the same change. Go back to `rudder.lab`
+with `exit`. The repository belongs to the account `rudder-webapp`: run Git as
+this account, and show the last commit with the list of the files it touched:
 
 ```bash
-sudo rudder agent run
-cat /etc/essai-exploitation.conf
+sudo -u rudder-webapp git -C /var/rudder/configuration-repository show --stat HEAD
 ```
 
-**Answer:** no, the file shows `modifie`. No rule keeps it any more. The run
-does not fail and nothing warns you: the machine drifts silently.
+**Your turn:** which file changed, and by how many lines?
 
-## 🔍 Exercise 2: find who deleted the rule
+**Answer:** one only, `rules/<identifier>.xml`, with the identifier noted in
+exercise 1: one line added, one line removed. Run the command again without
+`--stat` to read these two lines: `<isEnabled>true</isEnabled>` became
+`<isEnabled>false</isEnabled>`.
 
-Open **Configurations**, then **Change logs**. Each line gives a date, a user
-and a description.
+## ↩️ Exercise 3: put the rule back in its previous state
 
-**Your turn:** find the line of your deletion. Who is its author?
+In **Change logs**, click the line "Rule Essai exploitation modified", not the
+one of `Consignes d'exploitation`. The box "Restore previous state of item"
+offers the state `Before`, that is the rule before your change. Click
+**Restore**, then **Confirm**.
 
-**Answer:** `admin`, on a line « Rule … deleted ». A change made by a script
-with an API account carries the name of that account.
+**Your turn:** how do you check that the machine is held again?
 
-The Git repository of the server keeps the same changes. Go back to
-`rudder.lab` with `exit`, then read the last commits:
+**Answer:** on `web-02.lab`, receive the policies and start a run, then read
+the file again. It shows `version 1` again: the rule is enabled, and the run
+repaired the file. If it still shows `modifie`, wait a minute and do the
+`update` and the run again.
 
-```bash
-sudo git -C /var/rudder/configuration-repository log -n 3
-```
-
-**Question:** why does Git refuse?
-
-**Answer:** the repository belongs to the account `rudder-webapp`, and Git does
-not read a repository that belongs to another account
-(`detected dubious ownership`). Fix the command by running it as that account:
-
-```bash
-sudo -u rudder-webapp git -C /var/rudder/configuration-repository log -n 3
-```
-
-The first commit is the one of your deletion, with its author and its time.
-
-## ↩️ Exercise 3: bring the rule back, and only the rule
-
-Before restoring, create a witness: an empty static group `Témoin`. It is
-created after the deletion, so it must survive the restoration.
-
-In **Change logs**, click the line of the deletion. The box « Restore previous
-state of item » offers the `Before` state. Click **Restore**, then **Confirm**.
-
-**Your turn:** what do you check before concluding?
-
-**Answer:** three things. The rule `Essai exploitation` is back with the id
-written down in exercise 1, the same directive and the same group. The group
-`Témoin` still exists. And the file of `web-02.lab` is repaired:
-
-```bash
-ssh web-02.lab
-sudo rudder agent update
-sudo rudder agent run
-cat /etc/essai-exploitation.conf
-```
-
-The file shows `version 1` again. Had you created the rule again by hand, it
-would have a new id. With **Rollback**, or with **Policy Backup**, the group
-`Témoin` would have disappeared.
+The restore touched this rule only: the rest of the configuration stayed as it
+was.
 
 Go back to `rudder.lab` with `exit`.
 
@@ -214,20 +208,15 @@ gpg --decrypt --output essai.tar.gz etc.tar.gz.gpg
 **Your turn:** what does `gpg` answer if you type `mauvais`?
 
 **Answer:** `decryption failed: Bad session key`, and no file is created. Run
-the command again with `Essai-Lab`, then list the archive:
-
-```bash
-tar -tzf essai.tar.gz
-```
-
+the command again with `Essai-Lab`, then list the archive as in exercise 5.
 The list is the same as on the server. This is the only proof that a copy is
 useful: it opens on another machine.
 
 ## 🧹 Clean up
 
 In the interface, first delete the rule `Essai exploitation`, then the
-directive `essai exploitation` and the group `Témoin`. Without a rule, nothing
-creates the test file again.
+directive `essai exploitation`. Without a rule, nothing creates the test file
+again.
 
 On `web-02.lab`, where you are, receive this change and remove your files:
 

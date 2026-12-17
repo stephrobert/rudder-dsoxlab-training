@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -48,14 +49,24 @@ def agent() -> Any:
 
 
 def _api(host, chemin: str) -> dict:
-    res = host.run(f"curl -k -s -H @{JETON} '{API}{chemin}'")
-    assert res.rc == 0 and res.stdout.strip(), message(
-        en=f"The Rudder API does not answer on {chemin}. Is rudder-jetty running on rudder.lab? "
-        "After a backup, restart the services and wait a few seconds.",
-        fr=f"L'API de Rudder ne répond pas sur {chemin}. rudder-jetty tourne-t-il sur rudder.lab ? "
-        "Après une sauvegarde, relancez les services et attendez quelques secondes.",
+    # Juste après le redémarrage des services, l'API répond quelques secondes
+    # par une page « 401 Unauthorized » : on lui laisse deux minutes.
+    for _ in range(24):
+        res = host.run(f"curl -k -s -H @{JETON} '{API}{chemin}'")
+        if res.rc == 0:
+            try:
+                return json.loads(res.stdout)
+            except ValueError:
+                pass
+        time.sleep(5)
+    pytest.fail(
+        message(
+            en=f"The Rudder API does not answer on {chemin}. Is rudder-jetty running on rudder.lab? "
+            "After a backup, restart the services and wait a minute.",
+            fr=f"L'API de Rudder ne répond pas sur {chemin}. rudder-jetty tourne-t-il sur rudder.lab ? "
+            "Après une sauvegarde, relancez les services et attendez une minute.",
+        )
     )
-    return json.loads(res.stdout)
 
 
 def _regles(host) -> list[dict]:
@@ -168,6 +179,9 @@ def test_la_regle_garde_sa_directive_et_son_groupe(host, suppression):
 # 3. Le fichier de web-01.lab est réparé par un run.
 # ----------------------------------------------------------------------
 def test_le_fichier_de_web_01_est_repare(agent):
+    # Le contrôle abîme d'abord le fichier : une correction à la main, sans la
+    # règle, ne tient pas jusqu'au run suivant. Seule la règle revenue le répare.
+    agent.run(f"printf 'Consignes d exploitation\\nAstreinte : personne\\n' > {FICHIER}")
     contenu = ""
     for _ in range(6):
         agent.run("rudder agent update")
@@ -360,7 +374,7 @@ def test_seul_root_lit_la_sauvegarde(host):
 # ----------------------------------------------------------------------
 # 8. La copie chiffrée s'ouvre sur web-01.lab avec le mot de passe.
 # ----------------------------------------------------------------------
-def test_la_copie_chiffree_s_ouvre_sur_web_01(agent):
+def test_la_copie_chiffree_s_ouvre_sur_web_01(agent, suppression):
     assert agent.file(COPIE).is_file, message(
         en=f"{COPIE} is missing on {AGENT}. Copy the encrypted backup there.",
         fr=f"{COPIE} manque sur {AGENT}. Copiez-y la sauvegarde chiffrée.",
@@ -381,4 +395,17 @@ def test_la_copie_chiffree_s_ouvre_sur_web_01(agent):
         "sauvegarde-rudder/ folder.",
         fr=f"Il manque dans la copie chiffrée : {', '.join(manquants)}. Chiffrez l'archive de tout "
         "le dossier sauvegarde-rudder/.",
+    )
+    # La copie doit venir de la sauvegarde faite APRÈS la restauration : son
+    # annuaire porte la règle revenue.
+    annuaire = agent.run(
+        "d=$(mktemp -d) && GNUPGHOME=$d gpg --batch --no-symkey-cache --pinentry-mode loopback "
+        f"--passphrase {MOT_DE_PASSE} --decrypt {COPIE} 2>/dev/null "
+        "| tar -xOf - sauvegarde-rudder/annuaire.ldif | tr -d '\\n '; rm -rf $d"
+    ).stdout
+    assert f"ruleId={suppression['id']}" in annuaire, message(
+        en=f"The encrypted copy on {AGENT} does not hold the restored rule: it comes from a backup "
+        "made before the restoration. Copy the backup made after it.",
+        fr=f"La copie chiffrée de {AGENT} ne contient pas la règle restaurée : elle vient d'une "
+        "sauvegarde faite avant la restauration. Copiez celle faite après.",
     )
