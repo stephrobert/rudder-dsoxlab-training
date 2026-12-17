@@ -15,12 +15,14 @@ Allow 90 minutes. The full check takes several more minutes.
 
 ## How it is graded
 
-Nine tests read the state of the server and of both agents. Some of them undo
+Ten tests read the state of the server and of both agents. Some of them undo
 part of the work to see whether Rudder does it again: they edit a file and
 change a property, then set the property back to its value.
 
-You pass the exam from 80 % of the points. The check gives the score and the
-verdict, nothing else: it does not say which test failed.
+You pass the exam with 80 % of the checks of the grading. Some checks are
+eliminating: the instructions name them. If one of them fails, you fail the
+exam, whatever your score. The check gives the score and the verdict, nothing
+else: it does not say which test failed.
 
 The names of the rule and of the directives are your choice, except the name of
 the directive in Audit mode, set by the instructions. The choice of techniques

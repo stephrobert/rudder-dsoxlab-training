@@ -15,12 +15,14 @@ Comptez 90 minutes. La correction complète prend plusieurs minutes de plus.
 
 ## Comment c'est noté
 
-Neuf tests lisent l'état du serveur et des deux agents. Certains défont une
+Dix tests lisent l'état du serveur et des deux agents. Certains défont une
 partie du travail pour voir si Rudder la refait : ils modifient un fichier et
 changent une propriété, puis remettent la propriété à sa valeur.
 
-L'épreuve est réussie à partir de 80 % des points. La correction donne la note
-et le verdict, rien d'autre : elle ne dit pas quel test a échoué.
+L'épreuve est réussie à partir de 80 % des contrôles de la correction.
+Certains contrôles sont éliminatoires : l'énoncé les nomme. S'il en manque un,
+l'épreuve échoue, quel que soit le score. La correction donne la note et le
+verdict, rien d'autre : elle ne dit pas quel test a échoué.
 
 Les noms de la règle et des directives sont libres, sauf celui de la directive
 en mode Audit, imposé par l'énoncé. Le choix des techniques est libre.

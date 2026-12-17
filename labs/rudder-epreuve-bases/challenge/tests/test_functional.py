@@ -218,6 +218,8 @@ def _noeuds_vises(cible: Any, groupes: dict[str, list[str]], tous: set[str]) -> 
             return set(tous)
         if cible == "special:all_exceptPolicyServers":
             return tous - {"root"}
+        if cible == "special:all_policyServers":
+            return {"root"}
         if genre == "group":
             return set(groupes.get(valeur, []))
         if genre == "node":
@@ -236,15 +238,17 @@ def _noeuds_vises(cible: Any, groupes: dict[str, list[str]], tous: set[str]) -> 
 
 
 def _regles_qui_visent_le_serveur(host) -> list[str]:
-    """Les règles hors système qui portent une directive du travail et visent rudder.lab.
+    """Les règles actives hors système qui portent une directive active du travail
+    et visent rudder.lab.
 
     Toute directive compte, sauf « Telnet interdit » : vérifier telnet sur le
-    serveur ne lui pose rien.
+    serveur ne lui pose rien. Une règle ou une directive désactivée ne pose
+    rien non plus : l'apprenant qui désactive au lieu de supprimer a réparé.
     """
     travail = {
         d["id"]
         for d in _api(host, "/directives")["directives"]
-        if not d.get("system") and d["displayName"].strip() != DIRECTIVE_AUDIT
+        if not d.get("system") and d.get("enabled", True) and d["displayName"].strip() != DIRECTIVE_AUDIT
     }
     groupes = {g["id"]: g["nodeIds"] for g in _api(host, "/groups")["groups"]}
     tous = set(_acceptes(host).values()) | {"root"}
@@ -252,6 +256,7 @@ def _regles_qui_visent_le_serveur(host) -> list[str]:
         r["displayName"]
         for r in _api(host, "/rules")["rules"]
         if not r.get("system")
+        and r.get("enabled", True)
         and travail & set(r["directives"])
         and "root" in _noeuds_vises(r["targets"], groupes, tous)
     )

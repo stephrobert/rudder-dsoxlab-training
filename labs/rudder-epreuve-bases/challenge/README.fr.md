@@ -46,8 +46,8 @@ sur les trois machines.
 
 N'installez rien à la main : c'est Rudder qui doit le faire.
 
-L'épreuve est réussie à partir de 80 % des points. Certains points sont
-éliminatoires : les points 1, 2, 5, 7 et 8, et le compte `supervision` du
+L'épreuve est réussie à partir de 80 % des contrôles de la correction.
+Certains points sont éliminatoires : les points 1, 2, 5, 7 et 8, et le compte `supervision` du
 point 3. S'il en manque un, l'épreuve échoue, quel que soit le score.
 
 ## Les repères
