@@ -181,7 +181,18 @@ def test_la_regle_garde_sa_directive_et_son_groupe(host, suppression):
 def test_le_fichier_de_web_01_est_repare(agent):
     # Le contrôle abîme d'abord le fichier : une correction à la main, sans la
     # règle, ne tient pas jusqu'au run suivant. Seule la règle revenue le répare.
-    agent.run(f"printf 'Consignes d exploitation\\nAstreinte : personne\\n' > {FICHIER}")
+    abime = agent.run(f"printf 'Consignes d exploitation\\nAstreinte : personne\\n' > {FICHIER}")
+    if abime.rc != 0:
+        # Un fichier qu'on ne peut pas réécrire garderait une correction faite
+        # à la main : le contrôle passerait sans que la règle soit revenue.
+        pytest.fail(
+            message(
+                en=f"The check cannot rewrite {FICHIER} on web-01.lab. "
+                "Leave the file writable: Rudder must be able to repair it.",
+                fr=f"Le contrôle ne peut pas réécrire {FICHIER} sur web-01.lab. "
+                "Laissez le fichier modifiable : Rudder doit pouvoir le réparer.",
+            )
+        )
     contenu = ""
     for _ in range(6):
         agent.run("rudder agent update")

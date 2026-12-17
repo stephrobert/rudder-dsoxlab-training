@@ -47,7 +47,7 @@ Connect to `web-02.lab`, receive the rule and read the file:
 ssh web-02.lab
 sudo rudder agent update
 sudo rudder agent run
-cat /etc/essai-exploitation.conf
+sudo cat /etc/essai-exploitation.conf
 ```
 
 **Answer:** `version 1`.
@@ -74,11 +74,11 @@ the `update`, the edit and the run again.
 
 ## 🔍 Exercise 2: read what a change changed
 
-Open **Configurations**, then **Change logs**. The log also lists the deletion
-of the rule `Consignes d'exploitation` by the account `script-nocturne`. It
-belongs to the challenge: do not open it to restore it during the course.
-Otherwise the challenge starts half done, and the check at the end of the
-course does not give 0.
+Open **Configurations**, then **Change logs**. The log also lists another
+deletion, the one of the rule `Consignes d'exploitation`: it belongs to the
+challenge. Do not restore it during the course, otherwise the challenge starts
+half done. If you did it by mistake, run
+`dsoxlab reset rudder-sauvegarder-restaurer` to go back to the starting state.
 
 **Your turn:** find the line of your change. Who made it, and what changed?
 
@@ -115,9 +115,6 @@ offers the state `Before`, that is the rule before your change. Click
 the file again. It shows `version 1` again: the rule is enabled, and the run
 repaired the file. If it still shows `modifie`, wait a minute and do the
 `update` and the run again.
-
-The restore touched this rule only: the rest of the configuration stayed as it
-was.
 
 Go back to `rudder.lab` with `exit`.
 

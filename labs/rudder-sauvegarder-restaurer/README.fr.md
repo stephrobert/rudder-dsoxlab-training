@@ -47,7 +47,7 @@ Connectez-vous à `web-02.lab`, recevez la règle et lisez le fichier :
 ssh web-02.lab
 sudo rudder agent update
 sudo rudder agent run
-cat /etc/essai-exploitation.conf
+sudo cat /etc/essai-exploitation.conf
 ```
 
 **Réponse :** `version 1`.
@@ -74,11 +74,11 @@ puis recommencez `update`, la modification et le run.
 
 ## 🔍 Exercice 2 : lire ce qu'une modification a changé
 
-Ouvrez **Configurations**, puis **Change logs**. Le journal liste aussi la
-suppression de la règle `Consignes d'exploitation` par le compte
-`script-nocturne`. Elle appartient au challenge : ne l'ouvrez pas pour la
-restaurer pendant le cours. Sinon le challenge démarre à moitié fait, et le
-contrôle de fin de cours ne donne pas 0.
+Ouvrez **Configurations**, puis **Change logs**. Le journal liste aussi une
+autre suppression, celle de la règle `Consignes d'exploitation` : elle
+appartient au challenge. Ne la restaurez pas pendant le cours, sinon le
+challenge démarre à moitié fait. Si c'est fait par erreur, lancez
+`dsoxlab reset rudder-sauvegarder-restaurer` pour repartir de l'état de départ.
 
 **À vous :** trouvez la ligne de votre désactivation. Qui en est l'auteur, et
 qu'est-ce qui a changé ?
@@ -117,9 +117,6 @@ règle avant votre modification. Cliquez sur **Restore**, puis sur **Confirm**.
 relisez le fichier. Il affiche de nouveau `version 1` : la règle est active, et
 le run a réparé le fichier. S'il affiche encore `modifie`, attendez une minute
 et recommencez `update` puis le run.
-
-La restauration n'a touché que cette règle : le reste de la configuration est
-resté tel quel.
 
 Revenez sur `rudder.lab` avec `exit`.
 
