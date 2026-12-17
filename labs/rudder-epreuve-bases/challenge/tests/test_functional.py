@@ -102,10 +102,22 @@ def _contenu(machine) -> str | None:
     return res.stdout if res.rc == 0 else None
 
 
-def _sites_publies(machine) -> list[str]:
-    """Les sites de la métrique collecte_site, tels que l'exporteur les sert."""
-    metriques = machine.run("curl -s --max-time 5 http://localhost:9100/metrics").stdout
-    return re.findall(r'^collecte_site\{site="([^"]*)"\} 1$', metriques, re.M)
+def _sites_publies(machine, attendu: list[str] | None = None) -> list[str]:
+    """Les sites de la métrique collecte_site, tels que l'exporteur les sert.
+
+    Un run de l'agent ou un rechargement de l'exporteur peut le rendre muet
+    quelques secondes : on relit jusqu'à six fois, trois secondes d'écart,
+    tant que la lecture est vide ou diffère de la valeur attendue.
+    """
+    sites: list[str] = []
+    for essai in range(6):
+        if essai:
+            time.sleep(3)
+        metriques = machine.run("curl -s --max-time 5 http://localhost:9100/metrics").stdout
+        sites = re.findall(r'^collecte_site\{site="([^"]*)"\} 1$', metriques, re.M)
+        if sites and (attendu is None or sites == attendu):
+            break
+    return sites
 
 
 def _exiger_l_exporteur(nom: str, machine) -> None:
@@ -126,7 +138,7 @@ def _exiger_le_site(nom: str, machine, attendu: str) -> None:
         en=f"{FICHIER} does not exist on {nom}, even after two forced runs.",
         fr=f"{FICHIER} n'existe pas sur {nom}, même après deux runs forcés.",
     )
-    sites = _sites_publies(machine)
+    sites = _sites_publies(machine, [attendu])
     assert sites == [attendu], message(
         en=f"On {nom}, the exporter must publish collecte_site with the site {attendu!r}. "
         f"Sites found: {sites}. Content of {FICHIER}:\n{contenu}",
@@ -198,9 +210,63 @@ def test_le_compte_supervision_existe(machines, runs_forces):
 # ----------------------------------------------------------------------
 # 4. Rien sur le serveur. Vrai sur un lab neuf, donc lié à l'exporteur.
 # ----------------------------------------------------------------------
+def _noeuds_vises(cible: Any, groupes: dict[str, list[str]], tous: set[str]) -> set[str]:
+    """Les identifiants de nodes qu'une cible de règle désigne. Le serveur est `root`."""
+    if isinstance(cible, str):
+        genre, _, valeur = cible.partition(":")
+        if cible == "special:all" or genre == "policyServer":
+            return set(tous)
+        if cible == "special:all_exceptPolicyServers":
+            return tous - {"root"}
+        if genre == "group":
+            return set(groupes.get(valeur, []))
+        if genre == "node":
+            return {valeur}
+        return set()
+    if isinstance(cible, list):
+        return set().union(*(_noeuds_vises(c, groupes, tous) for c in cible))
+    if "include" in cible:
+        return _noeuds_vises(cible["include"], groupes, tous) - _noeuds_vises(
+            cible.get("exclude", {"or": []}), groupes, tous
+        )
+    if "and" in cible:
+        ensembles = [_noeuds_vises(c, groupes, tous) for c in cible["and"]]
+        return set.intersection(*ensembles) if ensembles else set()
+    return _noeuds_vises(cible.get("or", []), groupes, tous)
+
+
+def _regles_qui_visent_le_serveur(host) -> list[str]:
+    """Les règles hors système qui portent une directive du travail et visent rudder.lab.
+
+    Toute directive compte, sauf « Telnet interdit » : vérifier telnet sur le
+    serveur ne lui pose rien.
+    """
+    travail = {
+        d["id"]
+        for d in _api(host, "/directives")["directives"]
+        if not d.get("system") and d["displayName"].strip() != DIRECTIVE_AUDIT
+    }
+    groupes = {g["id"]: g["nodeIds"] for g in _api(host, "/groups")["groups"]}
+    tous = set(_acceptes(host).values()) | {"root"}
+    return sorted(
+        r["displayName"]
+        for r in _api(host, "/rules")["rules"]
+        if not r.get("system")
+        and travail & set(r["directives"])
+        and "root" in _noeuds_vises(r["targets"], groupes, tous)
+    )
+
+
 def test_le_serveur_n_a_rien_recu(host, machines, runs_forces):
     for nom, machine in machines.items():
         _exiger_l_exporteur(nom, machine)
+    regles = _regles_qui_visent_le_serveur(host)
+    assert not regles, message(
+        en=f"These rules also target {SERVEUR}: {regles}. Which machines does your rule target? "
+        "Its group must hold the two agents only.",
+        fr=f"Ces règles visent aussi {SERVEUR} : {regles}. Quelles machines votre règle vise-t-elle ? "
+        "Son groupe ne doit contenir que les deux agents.",
+    )
     host.run("rudder agent run")
     trouves = []
     if _installe(host, PAQUET):
@@ -258,7 +324,7 @@ def test_le_fichier_suit_la_propriete(host, machines, runs_forces):
     try:
         recue = _poser_le_site(host, machine, uuid, AUTRE_SITE, AUTRE_SITE)
         contenu = _contenu(machine) or ""
-        sites = _sites_publies(machine)
+        sites = _sites_publies(machine, [AUTRE_SITE])
     finally:
         # Une valeur vide retire la propriété du node : celle d'un groupe revient.
         _poser_le_site(host, machine, uuid, origine or "", SITES[nom])
@@ -379,13 +445,13 @@ def test_une_derive_est_reparee_au_run_suivant(machines, runs_forces):
     _exiger_le_site(nom, machine, SITES[nom])
     avant = _contenu(machine)
     machine.run(f"sed -i 's/{SITES[nom]}/{RETOUCHE}/' {FICHIER}")
-    assert _sites_publies(machine) == [RETOUCHE], message(
+    assert _sites_publies(machine, [RETOUCHE]) == [RETOUCHE], message(
         en=f"The test could not edit {FICHIER} on {nom}. Run the check again.",
         fr=f"Le test n'a pas réussi à modifier {FICHIER} sur {nom}. Relancez la correction.",
     )
     machine.run("rudder agent run")
     apres = _contenu(machine)
-    assert apres == avant and _sites_publies(machine) == [SITES[nom]], message(
+    assert apres == avant and _sites_publies(machine, [SITES[nom]]) == [SITES[nom]], message(
         en=f"The test edited {FICHIER} on {nom}, and the next run did not restore it. Content found:\n{apres}",
         fr=f"Le test a modifié {FICHIER} sur {nom}, et le run suivant ne l'a pas remis. Contenu trouvé :\n{apres}",
     )
