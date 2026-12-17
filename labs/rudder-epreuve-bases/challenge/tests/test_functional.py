@@ -177,11 +177,18 @@ def test_le_groupe_contient_les_deux_agents(host):
 
 
 # ----------------------------------------------------------------------
-# 3. L'exporteur et le compte, sur les deux agents.
+# 3. L'exporteur tourne sur les deux agents.
 # ----------------------------------------------------------------------
-def test_l_exporteur_tourne_et_le_compte_existe(machines, runs_forces):
+def test_l_exporteur_tourne_sur_les_agents(machines, runs_forces):
     for nom, machine in machines.items():
         _exiger_l_exporteur(nom, machine)
+
+
+# ----------------------------------------------------------------------
+# 3 bis. Le compte supervision existe sur les deux agents.
+# ----------------------------------------------------------------------
+def test_le_compte_supervision_existe(machines, runs_forces):
+    for nom, machine in machines.items():
         assert _compte(machine), message(
             en=f"The account {COMPTE} does not exist on {nom}, even after two forced runs.",
             fr=f"Le compte {COMPTE} n'existe pas sur {nom}, même après deux runs forcés.",
@@ -288,8 +295,40 @@ def _directive_audit(host) -> dict:
     return directive
 
 
+def _attendre_les_etats(host, directive: str, accepte) -> dict[str, list[str]]:
+    """Relit la conformité de la directive jusqu'à ce que chaque agent la passe."""
+    etats: dict[str, list[str]] = {}
+    for _ in range(15):
+        etats = _etats_de_la_directive(host, directive)
+        if all(accepte(etats.get(nom, [])) for nom in AGENTS):
+            break
+        time.sleep(2)
+    return etats
+
+
 def test_la_directive_en_audit_n_a_rien_change(host, machines, runs_forces):
-    _directive_audit(host)
+    # Une directive rattachée à aucune règle n'est jouée nulle part : telnet
+    # resterait installé sans qu'elle y soit pour rien. Les deux agents doivent
+    # donc d'abord rendre un rapport d'Audit sur elle.
+    directive = _directive_audit(host)
+    etats = _attendre_les_etats(
+        host, directive["id"], lambda e: bool(e) and all(s.startswith("audit") for s in e)
+    )
+    absents = [nom for nom in AGENTS if not etats.get(nom)]
+    assert not absents, message(
+        en=f"The directive {DIRECTIVE_AUDIT!r} is not applied to {absents}: no report reached the "
+        f"server for them. Which rule uses it, and which machines does it target? States received: {etats}.",
+        fr=f"La directive {DIRECTIVE_AUDIT!r} n'est pas appliquée sur {absents} : aucun rapport n'est "
+        f"arrivé au serveur pour elles. Quelle règle l'utilise, et quelles machines vise-t-elle ? "
+        f"États reçus : {etats}.",
+    )
+    hors_audit = {nom: e for nom, e in etats.items() if nom in AGENTS and not all(s.startswith("audit") for s in e)}
+    assert not hors_audit, message(
+        en=f"The directive {DIRECTIVE_AUDIT!r} was not checked in Audit mode on every agent. "
+        f"States received: {hors_audit}.",
+        fr=f"La directive {DIRECTIVE_AUDIT!r} n'a pas été vérifiée en mode Audit sur chaque agent. "
+        f"États reçus : {hors_audit}.",
+    )
     retires = [nom for nom, machine in machines.items() if not _installe(machine, TELNET)]
     assert not retires, message(
         en=f"{TELNET} was removed from {retires}. It had to stay installed: a tool still uses it. "
@@ -322,12 +361,7 @@ def _etats_de_la_directive(host, directive: str) -> dict[str, list[str]]:
 
 def test_l_ecart_de_telnet_remonte_au_serveur(host, machines, runs_forces):
     directive = _directive_audit(host)
-    etats: dict[str, list[str]] = {}
-    for _ in range(15):
-        etats = _etats_de_la_directive(host, directive["id"])
-        if all("auditNonCompliant" in etats.get(nom, []) for nom in AGENTS):
-            break
-        time.sleep(2)
+    etats = _attendre_les_etats(host, directive["id"], lambda e: "auditNonCompliant" in e)
     assert all("auditNonCompliant" in etats.get(nom, []) for nom in AGENTS), message(
         en=f"The server must show {TELNET} as non-compliant on both agents, checked in Audit. "
         f"States received: {etats}.",

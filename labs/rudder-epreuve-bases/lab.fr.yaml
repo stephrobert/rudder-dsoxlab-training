@@ -12,7 +12,9 @@ criteria:
   - id: groupe
     label: "Le groupe dynamique contient les deux agents et pas le serveur, grâce à une propriété"
   - id: exporteur
-    label: "L'exporteur tourne et le compte supervision existe sur les deux agents"
+    label: "L'exporteur tourne sur les deux agents"
+  - id: compte
+    label: "Le compte supervision existe sur les deux agents"
   - id: pas-ailleurs
     label: "Le serveur n'a rien reçu"
   - id: fichier

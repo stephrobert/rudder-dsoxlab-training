@@ -23,6 +23,17 @@ doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configur
 lab_type: capstone
 feedback: verdict
 exam_passing_score: 80
+# Une compétence par contrôle bloquant : oublier l'une d'elles échoue l'épreuve,
+# quel que soit le score. Le seuil reste pour l'exporteur, le site publié et la
+# dérive.
+exam_blocking_checks:
+  - test_web_02_est_acceptee
+  - test_le_groupe_contient_les_deux_agents
+  - test_le_compte_supervision_existe
+  - test_le_serveur_n_a_rien_recu
+  - test_le_fichier_suit_la_propriete
+  - test_la_directive_en_audit_n_a_rien_change
+  - test_l_ecart_de_telnet_remonte_au_serveur
 estimated_time: 90m
 
 runtime:
@@ -58,9 +69,16 @@ criteria:
     lessons:
       - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/groupes-proprietes/
   - id: exporteur
-    label: "The exporter runs and the supervision account exists on both agents"
+    label: "The exporter runs on both agents"
     tests:
-      - test_l_exporteur_tourne_et_le_compte_existe
+      - test_l_exporteur_tourne_sur_les_agents
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/
+  - id: compte
+    label: "The supervision account exists on both agents"
+    tests:
+      - test_le_compte_supervision_existe
     lessons:
       - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/concepts/
       - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/premier-cas-usage/

@@ -17,7 +17,8 @@ Enfin, les deux serveurs ont encore le client `telnet`. L'équipe sécurité veu
 voir dans Rudder où il est installé, mais un outil s'en sert encore : il ne
 doit pas être retiré pour l'instant.
 
-L'interface s'ouvre à `https://10.10.150.11/rudder`, avec le compte `admin`
+Le serveur fait tourner Rudder 9.2.2. Son interface s'ouvre à
+`https://10.10.150.11/rudder`, avec le compte `admin`
 et le mot de passe `Admin-Rudder-Lab`.
 
 Si vous suivez ce lab dans l'espace de formation (TUI), la session est déjà
