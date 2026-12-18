@@ -1,0 +1,79 @@
+---
+# Joué par `dsoxlab clean`. Sur le serveur : les techniques noyau_lab et
+# journal_taille, avec leurs règles et leurs directives, puis tout objet de
+# l'utilisateur, les propriétés, les modes Audit et le compte depot-lab. Sur
+# les agents : les réglages du noyau et de journald. Sur le poste : les
+# dépôts, le certificat et le jeton. rudderc et la bibliothèque restent.
+- name: Vider le serveur des objets du lab
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Retirer les techniques du challenge et du cours
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py retirer noyau_lab journal_taille
+        executable: python3
+      register: rudder_techniques_retirees
+      changed_when: rudder_techniques_retirees.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer le compte API du lab
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py retirer-comptes depot-lab
+        executable: python3
+      register: rudder_comptes_retires
+      changed_when: rudder_comptes_retires.stdout_lines | last != 'changed=0'
+
+- name: Ramener les agents aux valeurs d'origine
+  hosts: lab_temoin:lab_cible
+  become: true
+  tasks:
+    - name: Retirer les réglages que le cours et le challenge font écrire
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/sysctl.d/90-lab.conf
+          - /etc/systemd/journald.conf.d/taille.conf
+          - /etc/systemd/journald.conf.d/fichier.conf
+
+    - name: Lire les valeurs du noyau
+      ansible.builtin.command: sysctl -n vm.swappiness net.ipv4.ip_forward
+      register: rudder_noyau
+      changed_when: false
+
+    - name: Remettre les valeurs d'origine du noyau
+      ansible.builtin.command: sysctl -q -w vm.swappiness=60 net.ipv4.ip_forward=0
+      when: rudder_noyau.stdout_lines != ['60', '0']
+      changed_when: true
+
+    - name: Faire relire sa configuration à journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      changed_when: false
+
+- name: Remettre la machine jetable à son départ
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les dépôts, le certificat et le jeton
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
+        state: absent
+      loop:
+        - noyau_lab
+        - journal_taille
+        - rudder.pem
+        - .rudder-jeton

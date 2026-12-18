@@ -1,0 +1,127 @@
+---
+# Le poste jetable du module « Développer des techniques », prêt à essayer une
+# technique avec `rudderc test` :
+# - l'agent Rudder installé, jamais rattaché à un serveur : `rudderc test`
+#   copie ses binaires, il ne démarre aucun service et n'enregistre rien ;
+# - `rudderc` dans /usr/local/bin, copié du serveur (paquet signé, 9.2.2) ;
+# - la bibliothèque de méthodes de la même version, lisible sous
+#   /opt/rudder-lib/tree : `rudderc test` l'exige (`-l`), le paquet agent ne
+#   l'apporte pas ;
+# - Git avec une identité et `main` comme branche par défaut ;
+# - `umask 022` pour le compte de session : `rudderc` refuse un fichier
+#   inscriptible par le groupe, ce que l'umask 0002 de Debian produit.
+# Attend les variables de shared/versions.yml.
+- name: Déclarer le dépôt Rudder
+  ansible.builtin.include_tasks: depot-rudder.yml
+
+- name: Installer l'agent Rudder, git, curl et jq
+  ansible.builtin.apt:
+    name:
+      - "rudder-agent={{ rudder_paquet }}"
+      - git
+      - curl
+      - jq
+    state: present
+
+# rudderc vient du serveur, pas de repository.rudder.io/tools/rudderc/9.2/ :
+# cette adresse sert la tête de la branche 9.2, reconstruite chaque nuit
+# (`rudderc 9.2-<commit>`), sans empreinte publiée. Le paquet rudder-server,
+# lui, est signé et épinglé, et il livre /opt/rudder/bin/rudderc en 9.2.2 :
+# c'est le binaire qui compile les techniques du serveur.
+- name: Préparer un dossier local pour le binaire
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: rudderc
+  delegate_to: localhost
+  become: false
+  register: rudderc_local
+
+- name: Récupérer rudderc sur le serveur
+  ansible.builtin.fetch:
+    src: /opt/rudder/bin/rudderc
+    dest: "{{ rudderc_local.path }}/rudderc"
+    flat: true
+  delegate_to: "{{ groups['lab_serveur'][0] }}"
+
+- name: Installer rudderc
+  ansible.builtin.copy:
+    src: "{{ rudderc_local.path }}/rudderc"
+    dest: /usr/local/bin/rudderc
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Retirer le dossier local
+  ansible.builtin.file:
+    path: "{{ rudderc_local.path }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+
+- name: Lire la version de rudderc
+  ansible.builtin.command: /usr/local/bin/rudderc --version
+  register: rudderc_version
+  changed_when: false
+
+- name: Refuser un rudderc qui n'est pas celui du serveur épinglé
+  ansible.builtin.assert:
+    that: rudderc_version.stdout | trim == 'rudderc ' ~ rudder_lib_tag_voulu
+    fail_msg: "rudderc annonce « {{ rudderc_version.stdout | trim }} », {{ rudder_lib_tag_voulu }} attendu."
+    quiet: true
+
+- name: Lire la bibliothèque de méthodes déjà en place
+  ansible.builtin.command:
+    argv: [git, -C, /opt/rudder-src, describe, --tags, --exact-match]
+  register: rudder_lib_tag
+  changed_when: false
+  failed_when: false
+
+- name: Récupérer la bibliothèque de méthodes de Rudder {{ rudder_lib_tag_voulu }}
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      umask 022
+      rm -rf /opt/rudder-src
+      git clone -q --depth 1 --branch {{ rudder_lib_tag_voulu }} --filter=blob:none --sparse \
+        https://github.com/Normation/rudder /opt/rudder-src
+      git -C /opt/rudder-src sparse-checkout set policies/lib
+    executable: /bin/bash
+  when: rudder_lib_tag.stdout != rudder_lib_tag_voulu
+  changed_when: true
+
+- name: Retirer l'écriture du groupe sur la bibliothèque
+  ansible.builtin.command:
+    argv: [chmod, -R, go-w, /opt/rudder-src/policies/lib]
+  changed_when: false
+
+- name: Donner un chemin court à la bibliothèque
+  ansible.builtin.file:
+    src: /opt/rudder-src/policies/lib
+    dest: /opt/rudder-lib
+    state: link
+
+- name: Situer le compte de session
+  ansible.builtin.set_fact:
+    rudder_compte_session: "{{ ansible_user | default('ansible') }}"
+
+- name: Poser umask 022 pour le compte de session
+  ansible.builtin.lineinfile:
+    path: "/home/{{ rudder_compte_session }}/.bashrc"
+    line: "umask 022  # rudderc refuse les fichiers inscriptibles par le groupe"
+    create: true
+    owner: "{{ rudder_compte_session }}"
+    group: "{{ rudder_compte_session }}"
+    mode: "0644"
+
+- name: Donner une identité Git au compte de session
+  ansible.builtin.copy:
+    dest: "/home/{{ rudder_compte_session }}/.gitconfig"
+    owner: "{{ rudder_compte_session }}"
+    group: "{{ rudder_compte_session }}"
+    mode: "0644"
+    content: |
+      [user]
+      	name = Apprenant Rudder
+      	email = apprenant@poste-rudder.lab
+      [init]
+      	defaultBranch = main

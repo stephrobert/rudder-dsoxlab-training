@@ -1,0 +1,70 @@
+id: rudder-monter-de-version
+title: "Upgrade a Rudder server and its agents from 9.2.1 to 9.2.2"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  The fleet still runs Rudder 9.2.1. Back up the server, upgrade it to 9.2.2
+  with apt, run its agent right after, upgrade both agents, check that their
+  reports arrive, then make a new backup in 9.2.2.
+skills:
+  - upgrade
+  - apt
+  - backup
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/
+lab_type: lab
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server"
+      label_fr: "Serveur Rudder"
+      roles:
+        agent: web-01.lab
+        demo: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: avant
+    label: "A complete backup made in 9.2.1, before the upgrade"
+    tests:
+      - test_la_sauvegarde_9_2_1_precede_la_montee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: serveur
+    label: "The server runs 9.2.2 and answers its health check"
+    tests:
+      - test_le_serveur_est_en_9_2_2
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/
+  - id: run
+    label: "The server has run its agent since the upgrade"
+    tests:
+      - test_le_serveur_a_joue_un_run_apres_la_montee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/
+  - id: agents
+    label: "Both agents run 9.2.2 and their reports are accepted"
+    tests:
+      - test_les_agents_sont_en_9_2_2_et_rapportent
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/
+  - id: apres
+    label: "A new complete backup made in 9.2.2"
+    tests:
+      - test_une_sauvegarde_9_2_2_suit_la_montee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/
+
+feedback: full

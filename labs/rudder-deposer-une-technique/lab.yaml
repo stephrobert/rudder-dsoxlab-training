@@ -1,0 +1,72 @@
+id: rudder-deposer-une-technique
+title: "Deposit a technique on the Rudder server through the API"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  A kernel technique runs on web-02 in version 1.0. Its version 1.1, which
+  also turns on IPv4 forwarding, waits in a Git repository. Deposit it on the
+  server through the API, move the directive to it, and check that web-02
+  applies it while web-01 stays untouched.
+skills:
+  - rudderc
+  - techniques
+  - rest-api
+  - versions
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+lab_type: lab
+estimated_time: 90m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: poste-rudder.lab
+      label_en: "Disposable machine (poste-rudder.lab)"
+      label_fr: "Machine jetable (poste-rudder.lab)"
+      roles:
+        serveur: rudder.lab
+        temoin: web-01.lab
+        cible: web-02.lab
+  default: poste
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: depot
+    label: "The server lists noyau_lab in version 1.1"
+    tests:
+      - test_le_serveur_liste_la_version_1_1
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: directive
+    label: "The directive uses version 1.1 with the requested values"
+    tests:
+      - test_la_directive_emploie_la_1_1
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: cible
+    label: "After a run, the kernel of web-02 uses both values"
+    tests:
+      - test_web_02_applique_la_1_1
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: temoin
+    label: "web-01 keeps its original values"
+    tests:
+      - test_web_01_garde_ses_valeurs
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: reparation
+    label: "A drift on web-02 is repaired at the next run"
+    tests:
+      - test_un_ecart_sur_web_02_est_repare
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+
+feedback: full

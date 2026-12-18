@@ -1,0 +1,39 @@
+---
+# Joué par `dsoxlab clean` : retire lighttpd, le réglage de journald du cours
+# et les dossiers de travail. rudderc et la bibliothèque restent : les labs
+# suivants du module s'en servent.
+- name: Remettre la machine jetable à son départ
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer lighttpd et sa configuration
+      ansible.builtin.apt:
+        name: lighttpd
+        state: absent
+        purge: true
+
+    - name: Retirer les restes de configuration de lighttpd
+      ansible.builtin.file:
+        path: /etc/lighttpd
+        state: absent
+
+    - name: Retirer le réglage de journald posé par le cours
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: absent
+      register: journald_regle
+
+    - name: Faire reprendre à journald ses valeurs par défaut
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      when: journald_regle.changed
+
+    - name: Retirer les dossiers de travail
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
+        state: absent
+      loop:
+        - annonce
+        - journal_taille
+        - journal_casse

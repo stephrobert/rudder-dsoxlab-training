@@ -1,0 +1,2 @@
+check:
+  - sh: grep -qx 'Machine gérée par Rudder' /etc/motd

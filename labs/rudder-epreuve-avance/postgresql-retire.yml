@@ -1,0 +1,46 @@
+---
+# Retire PostgreSQL d'un agent ou du poste : ses instances, ses paquets, ses
+# dossiers. Jamais sur rudder.lab, dont le serveur Rudder a besoin de son propre
+# PostgreSQL. À jouer après regles-vierges.py et une mise à jour de l'agent :
+# sinon un run le réinstallerait.
+- name: Lister les paquets PostgreSQL installés
+  ansible.builtin.shell: |
+    set -o pipefail
+    dpkg-query -W -f '${Package} ${db:Status-Abbrev}\n' 2> /dev/null | awk '$1 ~ /^postgresql/ && $2 ~ /^i/ {print $1}'
+  args:
+    executable: /bin/bash
+  register: rudder_postgresql_paquets
+  changed_when: false
+
+- name: Supprimer les instances et purger PostgreSQL
+  when: rudder_postgresql_paquets.stdout_lines | length > 0
+  ansible.builtin.shell: |
+    set -o pipefail
+    if command -v pg_lsclusters > /dev/null; then
+      pg_lsclusters -h | while read -r version nom _; do
+        pg_dropcluster --stop "$version" "$nom"
+      done
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y -q {{ rudder_postgresql_paquets.stdout_lines | join(' ') }} > /dev/null
+  args:
+    executable: /bin/bash
+  changed_when: true
+
+- name: Retirer les dossiers laissés par PostgreSQL
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/postgresql
+    - /etc/postgresql-common
+    - /var/lib/postgresql
+
+# L'agent garde la liste des paquets installés en cache. Après une purge faite
+# hors de Rudder, il croirait encore postgresql présent et ne le réinstallerait
+# pas : `package_present` répond « was correct » sur une machine sans le paquet.
+# Sans ce fichier, il relit dpkg au run suivant. Effacé à chaque fois : le
+# cache peut dater d'une purge plus ancienne, faite par un reset précédent.
+- name: Oublier la liste des paquets que l'agent garde en cache
+  ansible.builtin.file:
+    path: /var/rudder/cfengine-community/state/packages_installed_apt_get.lmdb
+    state: absent

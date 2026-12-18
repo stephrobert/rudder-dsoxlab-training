@@ -1,0 +1,90 @@
+id: rudder-developper-une-technique
+title: "Deliver a technique through a CI pipeline"
+level: r2
+section: r2
+difficulty: advanced
+description: |
+  A Git repository on a local forge holds two techniques in version 1.0 and a
+  workflow that checks, tests and deposits them on the Rudder server. The
+  workflow has three flaws. Fix them, then deliver version 1.1 of the
+  memcached technique through the pipeline and move the web-01 directive to it.
+skills:
+  - rudderc
+  - techniques
+  - ci-pipeline
+  - versions
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+lab_type: lab
+estimated_time: 120m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: poste-rudder.lab
+      label_en: "Disposable machine (poste-rudder.lab)"
+      label_fr: "Machine jetable (poste-rudder.lab)"
+      roles:
+        serveur: rudder.lab
+        cible: web-01.lab
+        temoin: web-02.lab
+  default: poste
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: version
+    label: "The web-01 directive uses a delivered version above 1.0"
+    tests:
+      - test_la_directive_emploie_une_version_livree
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+  - id: pipeline
+    label: "This version comes from the livraison branch, through a successful pipeline"
+    tests:
+      - test_la_version_vient_du_pipeline
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+  - id: tests
+    label: "check and test pass, and the test fails on a broken technique"
+    tests:
+      - test_check_et_test_passent_et_le_test_refuse_une_technique_abimee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+  - id: web01
+    label: "memcached on web-01 uses both values, web-02 is untouched"
+    tests:
+      - test_memcached_de_web_01_emploie_les_deux_valeurs
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+  - id: branches
+    label: "Only livraison deposits"
+    tests:
+      - test_seule_livraison_depose
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+  - id: numero
+    label: "A changed content needs a new version number"
+    tests:
+      - test_un_contenu_change_demande_un_numero_neuf
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+  - id: relecture
+    label: "The pipeline is red when the version did not arrive"
+    tests:
+      - test_le_pipeline_rougit_si_la_version_manque
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+  - id: jeton
+    label: "The token is in no commit"
+    tests:
+      - test_le_jeton_n_est_dans_aucun_commit
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/
+
+feedback: full

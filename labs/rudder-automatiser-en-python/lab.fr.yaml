@@ -1,0 +1,24 @@
+title: "Automatiser Rudder en Python avec requests"
+description: |
+  Un serveur de cache doit recevoir sa configuration, et l'équipe veut un
+  script qu'elle peut relancer à tout moment. Écrivez un script Python qui
+  amène un groupe, une directive et une règle à l'état voulu, n'écrit rien
+  quand tout est en place, s'arrête en erreur sur un appel refusé, et un
+  rapport qui nomme chaque machine avec son état.
+criteria:
+  - id: objets
+    label: "Après une première exécution, le groupe, la directive et la règle existent et sont reliés"
+  - id: relance
+    label: "Une seconde exécution réussit et n'écrit rien"
+  - id: ecart
+    label: "Une valeur changée à la main est remise, avec le même identifiant"
+  - id: recreation
+    label: "Une règle supprimée est recréée, groupe et directive intacts"
+  - id: refus
+    label: "Un faux jeton arrête le script en erreur, rien n'est créé"
+  - id: effet
+    label: "Le fichier est sur web-02.lab seulement, après un run"
+  - id: rapport
+    label: "Le rapport nomme chaque machine et la règle, avec un état"
+  - id: jeton
+    label: "Aucun jeton dans les scripts ni dans l'historique"

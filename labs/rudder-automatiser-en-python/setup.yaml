@@ -1,0 +1,118 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur web-01.lab (le poste).
+# Le parc est en place : serveur prêt, web-01.lab et web-02.lab acceptés. Le
+# serveur présente un certificat au nom rudder.lab. Aucune règle, aucun
+# groupe, aucun compte API du lab, aucun fichier /etc/cache.conf. Sur le
+# poste, python3-venv n'est pas installé, comme sur une Debian 13 neuve, et
+# les dossiers de travail du cours et du challenge n'existent pas.
+- name: Préparer le serveur Rudder
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    # Un lab de sauvegarde interrompu laisse ces services arrêtés.
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+    - name: Présenter un certificat au nom rudder.lab
+      ansible.builtin.include_tasks: ../../shared/certificat-du-serveur.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_target:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_serveur'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_serveur'] | first]['ansible_host'] }}"
+
+- name: Vider les règles, les groupes et les comptes du lab
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du serveur vers les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_target'] + groups['lab_demo'] }}"
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les comptes API du cours, du challenge et du contrôle
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py retirer-comptes cours-python cache-python controle-python
+        executable: python3
+      register: rudder_comptes_retires
+      changed_when: rudder_comptes_retires.stdout_lines | last != 'changed=0'
+
+- name: Retirer les fichiers que les règles du cours et du challenge écrivent
+  hosts: lab_target:lab_demo
+  become: true
+  tasks:
+    - name: Retirer les fichiers posés par les règles
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/cache.conf
+
+- name: Préparer le poste de travail
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Ouvrir l'accès SSH du poste vers web-02.lab et le serveur
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_demo'] + groups['lab_serveur'] }}"
+
+    - name: Installer curl, jq, openssl et python3
+      ansible.builtin.apt:
+        name:
+          - curl
+          - jq
+          - openssl
+          - python3
+        state: present
+
+    # Une Debian 13 neuve n'a pas ce paquet : le cours montre l'erreur.
+    - name: Retirer python3-venv
+      ansible.builtin.apt:
+        name:
+          - python3-venv
+          - python3.13-venv
+        state: absent
+
+    - name: Retirer les dossiers de travail
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
+        state: absent
+      loop:
+        - cache-python
+        - rudder-cours

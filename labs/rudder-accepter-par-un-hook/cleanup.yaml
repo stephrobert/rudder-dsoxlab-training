@@ -1,0 +1,47 @@
+---
+# Joué par `dsoxlab clean` : retire le hook, ses fichiers, son journal et les
+# comptes API du lab, puis remet les deux agents parmi les nodes acceptés.
+# Le certificat au nom rudder.lab reste : la suite de la formation s'en sert.
+- name: Retirer le hook et les comptes du lab
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les hooks d'acceptation et leurs fichiers
+      ansible.builtin.include_tasks: ../../shared/hooks-du-serveur-retires.yml
+
+    - name: Retirer les comptes API du hook et du cours
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py retirer-comptes hook-acceptation cours-hook
+        executable: python3
+      register: rudder_comptes_retires
+      changed_when: rudder_comptes_retires.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les fichiers du cours
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
+        state: absent
+      loop:
+        - entete-cours
+        - rudder.pem
+        - attente.json
+        - agent-web-02.pem
+        - essai-liste
+
+- name: Remettre les deux agents parmi les nodes acceptés
+  hosts: lab_attendue:lab_inconnue
+  become: true
+  serial: 1
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Accepter le node s'il attend encore
+      ansible.builtin.include_tasks: ../../shared/agent-attente-acceptee.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
+    - name: Vérifier que l'agent est accepté et rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"

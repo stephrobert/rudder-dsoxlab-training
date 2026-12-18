@@ -1,0 +1,77 @@
+id: rudder-interroger-l-api
+title: "Drive Rudder through its REST API with curl and jq"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  A new API server must receive its configuration file. Do it without the web
+  interface: create a read-only API account with an end date, store its token
+  in a protected header file, set a property and create a rule through the
+  API, then save the compliance of that rule.
+skills:
+  - rest-api
+  - api-tokens
+  - curl
+  - jq
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+lab_type: lab
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: web-01.lab
+      label_en: "Workstation (web-01.lab)"
+      label_fr: "Poste de travail (web-01.lab)"
+      roles:
+        serveur: rudder.lab
+        demo: web-02.lab
+  default: poste
+
+validation:
+  functional: true
+  security: true
+  persistence_after_reboot: false
+
+criteria:
+  - id: lecture
+    label: "The lecture-lab account reads and cannot write"
+    tests:
+      - test_le_compte_lit_et_n_ecrit_pas
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: propriete
+    label: "web-02.lab carries role=api and keeps site=lyon"
+    tests:
+      - test_la_propriete_est_posee_sans_effacer_les_autres
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: regle
+    label: "The rule links the directive to the API servers group"
+    tests:
+      - test_la_regle_relie_la_directive_au_groupe
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: effet
+    label: "The file is on web-02.lab only, after a run"
+    tests:
+      - test_le_fichier_est_sur_web_02_seulement
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: conformite
+    label: "The saved answer holds the compliance of this rule"
+    tests:
+      - test_la_reponse_porte_la_conformite_de_la_regle
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: jeton
+    label: "The token is in a 0600 file and in no history"
+    tests:
+      - test_le_jeton_est_range_hors_de_l_historique
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+
+feedback: full

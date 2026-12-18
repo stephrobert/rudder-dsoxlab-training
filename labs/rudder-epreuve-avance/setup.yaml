@@ -1,0 +1,291 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur poste-rudder.lab (la
+# machine jetable). Départ :
+# - serveur prêt, web-01.lab et web-02.lab acceptés, aucune technique
+#   pg_connexions, aucune règle ni directive de l'utilisateur ;
+# - deux groupes : « Bases de données » (web-01) et « Serveurs web » (les deux
+#   agents), avec la propriété `role` de chaque agent, sans `pg_connexions` ;
+# - la règle « Purge nocturne » a posé /etc/cron.d/purge-applis sur les deux
+#   agents, puis le compte API menage-auto l'a supprimée. Son identifiant, ses
+#   directives et ses cibles sont notés dans /root/.lab-controle/ du serveur,
+#   que seul le contrôle lit. Le fichier a été retiré des agents, et un run ne
+#   le remet pas : les agents ont vraiment perdu la purge ;
+# - PostgreSQL absent des deux agents et du poste ; sur le serveur, aucun
+#   fichier connexions.conf dans le conf.d de son propre PostgreSQL ;
+# - sur le poste : rudderc et la bibliothèque, le certificat du serveur dans
+#   ~/rudder.pem, le jeton du compte depot-lab (écriture) dans ~/.rudder-jeton
+#   (0600), et l'archive de la règle, exportée avant sa suppression, dans
+#   ~/sauvegardes/regle-supprimee.zip.
+- name: Préparer le serveur Rudder
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+    - name: Présenter un certificat au nom rudder.lab
+      ansible.builtin.include_tasks: ../../shared/certificat-du-serveur.yml
+
+- name: Enregistrer les deux agents
+  hosts: lab_base:lab_web
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_serveur'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_serveur'] | first]['ansible_host'] }}"
+
+- name: Vider le serveur des objets du lab
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Retirer la technique de l'épreuve
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py retirer pg_connexions
+        executable: python3
+      register: rudder_techniques_retirees
+      changed_when: rudder_techniques_retirees.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer un compte API laissé par un setup interrompu
+      ansible.builtin.script:
+        cmd: ../../shared/regle-supprimee.py retirer-compte menage-auto
+        executable: python3
+      register: rudder_compte_retire
+      changed_when: rudder_compte_retire.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les notes du contrôle
+      ansible.builtin.file:
+        path: /root/.lab-controle
+        state: absent
+
+    # Le serveur Rudder a son propre PostgreSQL : une règle posée sur tout le
+    # parc y aurait écrit le réglage de l'épreuve.
+    - name: Retirer le réglage de l'épreuve du PostgreSQL du serveur
+      ansible.builtin.file:
+        path: /etc/postgresql/17/main/conf.d/connexions.conf
+        state: absent
+      register: rudder_reglage_serveur
+
+    - name: Faire relire sa configuration au PostgreSQL du serveur
+      when: rudder_reglage_serveur.changed
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: restarted
+
+- name: Ramener les agents à leur état d'origine
+  hosts: lab_base:lab_web
+  become: true
+  tasks:
+    - name: Retirer les fichiers du lab, jusqu'à ce qu'un run ne les remette pas
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/cron.d/purge-applis
+
+    - name: Retirer PostgreSQL
+      ansible.builtin.include_tasks: postgresql-retire.yml
+
+- name: Créer les groupes et la règle « Purge nocturne »
+  hosts: lab_serveur
+  become: true
+  vars:
+    rudder_purge: |
+      # Purge nocturne des fichiers temporaires des applications
+      30 2 * * * root find /var/tmp -name 'appli-*' -mtime +7 -delete
+  tasks:
+    - name: Créer le groupe des bases de données
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Bases de données"
+          {{ groups['lab_base'] | first }}:role=base
+        executable: python3
+      changed_when: true
+
+    - name: Créer le groupe des serveurs web
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/groupe-des-agents.py "Serveurs web"
+          {{ groups['lab_base'] | first }}:role=base
+          {{ groups['lab_web'] | first }}:role=web
+        executable: python3
+      changed_when: true
+
+    - name: Créer la règle « Purge nocturne »
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "Purge des fichiers temporaires"
+          "Purge nocturne" "Serveurs web"
+          /etc/cron.d/purge-applis
+          {{ rudder_purge | b64encode }}
+        executable: python3
+      changed_when: true
+
+    - name: Activer la règle
+      ansible.builtin.script:
+        cmd: ../../shared/regle-supprimee.py activer "Purge nocturne"
+        executable: python3
+      changed_when: true
+
+- name: Faire poser la purge par les agents
+  hosts: lab_base:lab_web
+  become: true
+  tasks:
+    - name: Recevoir la règle et l'appliquer
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || exit 1
+        rudder agent run > /dev/null
+        test -f /etc/cron.d/purge-applis
+      args:
+        executable: /bin/bash
+      register: rudder_purge_posee
+      until: rudder_purge_posee.rc == 0
+      retries: 18
+      delay: 10
+      changed_when: true
+
+- name: Noter la règle, l'exporter, puis la supprimer
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Noter la règle et exporter son archive
+      ansible.builtin.script:
+        cmd: regle-a-garder.py "Purge nocturne" /root/.lab-controle
+        executable: python3
+      changed_when: true
+
+    - name: Lire l'archive de la règle
+      ansible.builtin.slurp:
+        src: /root/.lab-controle/regle.zip
+      register: rudder_archive
+
+    - name: Supprimer « Purge nocturne » avec le compte menage-auto
+      ansible.builtin.script:
+        cmd: ../../shared/regle-supprimee.py supprimer "Purge nocturne" menage-auto
+        executable: python3
+      changed_when: true
+
+    - name: Recréer le compte API depot-lab, en écriture pour 30 jours
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py compte depot-lab 30
+        executable: python3
+      register: rudder_compte
+      changed_when: true
+      no_log: true
+
+    - name: Lire le certificat du serveur
+      ansible.builtin.slurp:
+        src: /opt/rudder/etc/ssl/server.cert
+      register: rudder_certificat
+
+# L'agent garde ses anciennes politiques tant qu'il ne les a pas mises à jour :
+# il reposerait encore le fichier. On boucle jusqu'à ce qu'un run le laisse
+# absent, preuve que plus aucune règle ne le tient.
+- name: Faire perdre la purge aux agents
+  hosts: lab_base:lab_web
+  become: true
+  tasks:
+    - name: Retirer la purge jusqu'à ce qu'un run ne la remette pas
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/cron.d/purge-applis
+
+- name: Préparer la machine jetable
+  hosts: lab_target
+  become: true
+  vars:
+    compte: "{{ ansible_user | default('ansible') }}"
+    maison: "/home/{{ ansible_user | default('ansible') }}"
+    serveur: "{{ groups['lab_serveur'] | first }}"
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Installer l'agent, rudderc et la bibliothèque de méthodes
+      ansible.builtin.include_tasks: ../../shared/poste-rudderc.yml
+
+    - name: Ouvrir l'accès SSH du poste vers web-01.lab et web-02.lab
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_base'] + groups['lab_web'] }}"
+
+    - name: Retirer PostgreSQL, que les cas de test installent
+      ansible.builtin.include_tasks: postgresql-retire.yml
+
+    - name: Retirer les dossiers et les fichiers de travail
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ maison }}/pg_connexions"
+        - "{{ maison }}/sauvegardes"
+        - "{{ maison }}/rudder.pem"
+        - "{{ maison }}/.rudder-jeton"
+        - /root/.lab-controle
+
+    - name: Ranger le certificat du serveur
+      ansible.builtin.copy:
+        dest: "{{ maison }}/rudder.pem"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ hostvars[serveur]['rudder_certificat']['content'] | b64decode }}"
+
+    - name: Ranger le jeton du compte depot-lab
+      ansible.builtin.copy:
+        dest: "{{ maison }}/.rudder-jeton"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0600"
+        content: "X-API-Token: {{ hostvars[serveur]['rudder_compte']['stdout_lines'] | last | trim }}\n"
+      no_log: true
+
+    - name: Créer le dossier des sauvegardes
+      ansible.builtin.file:
+        path: "{{ maison }}/sauvegardes"
+        state: directory
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0755"
+
+    # Un zip ne passe pas par `copy: content`, qui attend du texte : on le
+    # décode sur place.
+    - name: Ranger l'archive de la règle, exportée avant sa suppression
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.shell:
+        cmd: base64 -d > {{ maison }}/sauvegardes/regle-supprimee.zip
+        stdin: "{{ hostvars[serveur]['rudder_archive']['content'] }}"
+      changed_when: true

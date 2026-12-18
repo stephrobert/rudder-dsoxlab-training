@@ -1,0 +1,17 @@
+title: "Vérifier et tester une technique Rudder avec rudderc"
+description: |
+  Un collègue a laissé une technique qui doit faire annoncer un nom donné par
+  lighttpd. Elle ne tient pas sa promesse, et son seul test est vert. Réparez
+  la technique, puis écrivez un test qui échoue quand la technique est fausse
+  et qui laisse la machine comme il l'a trouvée.
+criteria:
+  - id: construction
+    label: "La technique commitée se construit, avec l'identifiant et le paramètre demandés"
+  - id: promesse
+    label: "Avec une valeur choisie par le contrôle, lighttpd annonce cette valeur"
+  - id: test-vert
+    label: "Votre test passe sur votre technique, depuis une machine remise à neuf"
+  - id: test-exigeant
+    label: "Votre test échoue sur deux techniques abîmées"
+  - id: machine-rendue
+    label: "Après votre test, la machine est revenue à son état de départ"

@@ -1,0 +1,418 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur poste-rudder.lab (la
+# machine jetable). Départ :
+# - serveur prêt, web-01.lab et web-02.lab acceptés, aucune règle, aucun
+#   groupe de l'utilisateur ;
+# - sur la forge du poste, le dépôt apprenant/techniques : memcached_lab et
+#   motd_lab en 1.0, leurs tests, et le workflow fourni (avec ses trois trous).
+#   Branches `main` et `livraison` sur le même commit. Le secret RUDDER_DEPOT
+#   porte le jeton du compte API depot-lab. Le pipeline de ce commit a déposé
+#   les deux 1.0 ;
+# - la directive « Memcached web-01 » (memcached_lab 1.0, memoire 64) dans la
+#   règle du même nom, sur le groupe « Web-01 seul ». web-01 a fait son run :
+#   memcached tourne avec -m 64. web-02 n'a pas memcached ;
+# - sur le poste : rudderc, la forge et son runner, ~/techniques (clone du
+#   dépôt), ~/journal_taille (le dépôt du cours, sans dépôt distant), le
+#   certificat du serveur dans ~/rudder.pem, le jeton du compte poste-lab
+#   dans ~/.rudder-jeton et l'en-tête de la forge dans ~/.forge-entete (0600).
+#   Les jetons du contrôle sont dans /root/.lab-controle (0600).
+- name: Préparer le serveur Rudder
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+    - name: Présenter un certificat au nom rudder.lab
+      ansible.builtin.include_tasks: ../../shared/certificat-du-serveur.yml
+
+    - name: Autoriser la clé du compte de session du serveur sur le poste
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_target'] }}"
+
+- name: Enregistrer les deux agents
+  hosts: lab_temoin:lab_cible
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_serveur'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_serveur'] | first]['ansible_host'] }}"
+
+- name: Vider le serveur des objets du lab et créer les comptes API
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Retirer les techniques du challenge et du cours
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py retirer memcached_lab motd_lab journal_taille
+        executable: python3
+      register: rudder_techniques_retirees
+      changed_when: rudder_techniques_retirees.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Recréer les comptes API du lab (pipeline, poste, contrôle)
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py compte {{ item.nom }} 30 {{ item.droits }}
+        executable: python3
+      loop:
+        - {nom: depot-lab, droits: rw}
+        - {nom: poste-lab, droits: rw}
+        - {nom: controle-lab, droits: rw}
+        - {nom: lecture-lab, droits: ro}
+      loop_control:
+        label: "{{ item.nom }}"
+      register: rudder_comptes
+      changed_when: true
+      no_log: true
+
+    - name: Lire le certificat du serveur
+      ansible.builtin.slurp:
+        src: /opt/rudder/etc/ssl/server.cert
+      register: rudder_certificat
+
+- name: Remettre les agents à leur départ
+  hosts: lab_temoin:lab_cible
+  become: true
+  tasks:
+    - name: Retirer memcached, que la technique fait installer
+      ansible.builtin.include_tasks: ../../shared/paquets-purge.yml
+      vars:
+        rudder_paquets_retires: [memcached]
+
+    - name: Retirer les réglages de journald que le cours fait écrire
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/systemd/journald.conf.d/taille.conf
+          - /etc/systemd/journald.conf.d/fichier.conf
+
+    - name: Faire relire sa configuration à journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      changed_when: false
+
+- name: Préparer la machine jetable, sa forge et le dépôt des techniques
+  hosts: lab_target
+  become: true
+  vars:
+    compte: "{{ ansible_user | default('ansible') }}"
+    maison: "/home/{{ ansible_user | default('ansible') }}"
+    serveur: "{{ groups['lab_serveur'] | first }}"
+    forge: http://localhost:3000/api/v1
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Installer l'agent, rudderc et la bibliothèque de méthodes
+      ansible.builtin.include_tasks: ../../shared/poste-rudderc.yml
+
+    - name: Installer la forge et son runner
+      ansible.builtin.include_tasks: ../../shared/forge-poste.yml
+
+    - name: Ouvrir l'accès SSH du poste vers web-01.lab et web-02.lab
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_temoin'] + groups['lab_cible'] }}"
+
+    - name: Retirer memcached du poste, que les tests installent et règlent
+      ansible.builtin.apt:
+        name: memcached
+        state: absent
+        purge: true
+
+    - name: Retirer les dossiers et les fichiers de travail
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ maison }}/techniques"
+        - "{{ maison }}/journal_taille"
+        - "{{ maison }}/rudder.pem"
+        - "{{ maison }}/.rudder-jeton"
+        - "{{ maison }}/.rudder-lecture"
+        - /root/.lab-controle
+
+    - name: Retirer les dépôts du lab de la forge
+      ansible.builtin.uri:
+        url: "{{ forge }}/repos/apprenant/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "token {{ forge_jeton_lu.content | b64decode | trim }}"
+        status_code: [204, 404]
+      loop: [techniques, journal, controle-lab]
+      no_log: true
+
+    - name: Ranger le certificat du serveur
+      ansible.builtin.copy:
+        dest: "{{ maison }}/rudder.pem"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ hostvars[serveur]['rudder_certificat']['content'] | b64decode }}"
+
+    - name: Ranger le jeton du compte poste-lab
+      ansible.builtin.copy:
+        dest: "{{ maison }}/.rudder-jeton"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0600"
+        content: "X-API-Token: {{ (hostvars[serveur]['rudder_comptes']['results'] | selectattr('item.nom', 'equalto', 'poste-lab') | first).stdout_lines | last | trim }}\n"
+      no_log: true
+
+    - name: Ranger le jeton du compte lecture-lab, que le cours emploie
+      ansible.builtin.copy:
+        dest: "{{ maison }}/.rudder-lecture"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0600"
+        content: "{{ (hostvars[serveur]['rudder_comptes']['results'] | selectattr('item.nom', 'equalto', 'lecture-lab') | first).stdout_lines | last | trim }}\n"
+      no_log: true
+
+    - name: Dossier des jetons du contrôle
+      ansible.builtin.file:
+        path: /root/.lab-controle
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Ranger les jetons du contrôle
+      ansible.builtin.copy:
+        dest: "/root/.lab-controle/{{ item.fichier }}"
+        owner: root
+        group: root
+        mode: "0600"
+        content: "{{ (hostvars[serveur]['rudder_comptes']['results'] | selectattr('item.nom', 'equalto', item.compte) | first).stdout_lines | last | trim }}\n"
+      loop:
+        - {compte: depot-lab, fichier: depot}
+        - {compte: controle-lab, fichier: controle}
+        - {compte: lecture-lab, fichier: lecture}
+      no_log: true
+
+    - name: Créer le dépôt apprenant/techniques sur la forge
+      ansible.builtin.uri:
+        url: "{{ forge }}/user/repos"
+        method: POST
+        headers:
+          Authorization: "token {{ forge_jeton_lu.content | b64decode | trim }}"
+        body_format: json
+        body:
+          name: techniques
+          private: true
+        status_code: 201
+      no_log: true
+
+    - name: Ranger le jeton de depot-lab dans le secret RUDDER_DEPOT
+      ansible.builtin.uri:
+        url: "{{ forge }}/repos/apprenant/techniques/actions/secrets/RUDDER_DEPOT"
+        method: PUT
+        headers:
+          Authorization: "token {{ forge_jeton_lu.content | b64decode | trim }}"
+        body_format: json
+        body:
+          data: "{{ (hostvars[serveur]['rudder_comptes']['results'] | selectattr('item.nom', 'equalto', 'depot-lab') | first).stdout_lines | last | trim }}"
+        status_code: [201, 204]
+      no_log: true
+
+    - name: Créer les dossiers du dépôt des techniques
+      ansible.builtin.file:
+        path: "{{ maison }}/techniques/{{ item }}"
+        state: directory
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0755"
+      loop:
+        - memcached_lab/tests
+        - motd_lab/tests
+        - .forgejo/workflows
+
+    - name: Écrire les deux techniques, leurs tests et le workflow
+      ansible.builtin.copy:
+        dest: "{{ maison }}/techniques/{{ item.chemin }}"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ item.contenu }}"
+      loop:
+        - chemin: .gitignore
+          contenu: "target/\n"
+        - chemin: rudder.pem
+          contenu: "{{ hostvars[serveur]['rudder_certificat']['content'] | b64decode }}"
+        - chemin: memcached_lab/technique.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'memcached_lab-1.0.yml') }}\n"
+        - chemin: memcached_lab/tests/memoire.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'memcached_lab-test.yml') }}\n"
+        - chemin: motd_lab/technique.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'motd_lab-1.0.yml') }}\n"
+        - chemin: motd_lab/tests/accueil.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'motd_lab-test.yml') }}\n"
+        - chemin: .forgejo/workflows/techniques.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'techniques-workflow.yml') }}\n"
+      loop_control:
+        label: "{{ item.chemin }}"
+
+    - name: Premier commit, branche livraison, et poussée des deux branches
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          umask 022
+          git init -q -b main
+          git add -A
+          git commit -q -m "memcached_lab et motd_lab en 1.0"
+          git branch livraison
+          git remote add origin http://localhost:3000/apprenant/techniques.git
+          git push -q origin main livraison
+          git rev-parse HEAD
+        chdir: "{{ maison }}/techniques"
+        executable: /bin/bash
+      register: rudder_premier_commit
+      changed_when: true
+
+    # `no_log` cache le jeton de l'en-tête, mais aussi la raison d'un échec : en
+    # cas d'échec, la tâche suivante affiche l'état des runs, sans le jeton.
+    - name: Attendre les pipelines, et dire leur état s'ils échouent
+      block:
+        - name: Attendre que les pipelines des deux branches réussissent
+          ansible.builtin.uri:
+            url: "{{ forge }}/repos/apprenant/techniques/actions/runs?limit=50"
+            headers:
+              Authorization: "token {{ forge_jeton_lu.content | b64decode | trim }}"
+            return_content: true
+          register: rudder_runs
+          until: >-
+            (rudder_runs.json.workflow_runs
+             | selectattr('commit_sha', 'equalto', rudder_premier_commit.stdout_lines | last)
+             | selectattr('status', 'equalto', 'success') | list | length) == 2
+          retries: 60
+          delay: 5
+          no_log: true
+      rescue:
+        - name: Dire l'état des runs de la forge
+          ansible.builtin.fail:
+            msg: >-
+              Les pipelines du commit {{ rudder_premier_commit.stdout_lines | last }} n'ont pas
+              réussi en 300 s. Runs de la forge (id, branche, état, commit) :
+              {{ (rudder_runs.json.workflow_runs | default([]))
+                 | map(attribute='id') | zip(
+                   rudder_runs.json.workflow_runs | default([]) | map(attribute='prettyref'),
+                   rudder_runs.json.workflow_runs | default([]) | map(attribute='status'),
+                   rudder_runs.json.workflow_runs | default([]) | map(attribute='commit_sha'))
+                 | list }}
+
+    - name: Retirer le réglage de journald que le test du cours écrit sur le poste
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d/taille.conf
+        state: absent
+      register: rudder_taille_poste
+
+    - name: Faire relire sa configuration à journald sur le poste
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      when: rudder_taille_poste is changed
+
+    - name: Créer les dossiers du dépôt du cours
+      ansible.builtin.file:
+        path: "{{ maison }}/journal_taille/tests"
+        state: directory
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0755"
+
+    - name: Écrire la technique du cours et son test
+      ansible.builtin.copy:
+        dest: "{{ maison }}/journal_taille/{{ item.chemin }}"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ item.contenu }}"
+      loop:
+        - chemin: .gitignore
+          contenu: "target/\n"
+        - chemin: rudder.pem
+          contenu: "{{ hostvars[serveur]['rudder_certificat']['content'] | b64decode }}"
+        - chemin: technique.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'journal_taille-1.0.yml') }}\n"
+        - chemin: tests/taille.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'journal_taille-test.yml') }}\n"
+      loop_control:
+        label: "{{ item.chemin }}"
+
+    - name: Premier commit du dépôt du cours, sans dépôt distant
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          umask 022
+          git init -q -b main
+          git add -A
+          git commit -q -m "journal_taille en 1.0"
+        chdir: "{{ maison }}/journal_taille"
+        executable: /bin/bash
+      changed_when: true
+
+- name: Faire employer la 1.0 de memcached_lab par web-01
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Créer le groupe, la directive et la règle de web-01
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/techniques-maison.py regle "Memcached web-01" "Web-01 seul"
+          {{ groups['lab_cible'] | first }} memcached_lab 1.0 "Memcached web-01" memoire=64
+        executable: python3
+      changed_when: true
+
+- name: Faire appliquer la 1.0 par web-01
+  hosts: lab_cible
+  become: true
+  tasks:
+    - name: Mettre à jour les politiques et lancer un run, jusqu'à memcached -m 64
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || true
+        rudder agent run > /dev/null || true
+        ps -o args= -C memcached
+      args:
+        executable: /bin/bash
+      register: rudder_web01
+      until: "' -m 64 ' in rudder_web01.stdout"
+      retries: 8
+      delay: 5
+      changed_when: true

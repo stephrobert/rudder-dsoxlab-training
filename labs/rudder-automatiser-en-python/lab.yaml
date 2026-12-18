@@ -1,0 +1,90 @@
+id: rudder-automatiser-en-python
+title: "Automate Rudder in Python with requests"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  A cache server must receive its configuration, and the team wants a script
+  it can run again at any time. Write a Python script that brings a group, a
+  directive and a rule to the wanted state, writes nothing when everything is
+  in place, stops in error on a refused call, and a report that names each
+  machine with its state.
+skills:
+  - rest-api
+  - python
+  - requests
+  - idempotence
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+lab_type: lab
+estimated_time: 90m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: web-01.lab
+      label_en: "Workstation (web-01.lab)"
+      label_fr: "Poste de travail (web-01.lab)"
+      roles:
+        serveur: rudder.lab
+        demo: web-02.lab
+  default: poste
+
+validation:
+  functional: true
+  security: true
+  persistence_after_reboot: false
+
+criteria:
+  - id: objets
+    label: "After a first run, the group, the directive and the rule exist and are linked"
+    tests:
+      - test_la_premiere_execution_cree_les_objets_relies
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: relance
+    label: "A second run succeeds and writes nothing"
+    tests:
+      - test_la_seconde_execution_n_ecrit_rien
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: ecart
+    label: "A value changed by hand is set back, with the same id"
+    tests:
+      - test_une_valeur_changee_est_remise
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: recreation
+    label: "A deleted rule is created again, group and directive untouched"
+    tests:
+      - test_une_regle_supprimee_est_recreee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: refus
+    label: "A wrong token stops the script in error, nothing is created"
+    tests:
+      - test_un_faux_jeton_arrete_le_script
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: effet
+    label: "The file is on web-02.lab only, after a run"
+    tests:
+      - test_le_fichier_est_sur_web_02_seulement
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: rapport
+    label: "The report names each machine and the rule, with a state"
+    tests:
+      - test_le_rapport_nomme_chaque_machine_et_la_regle
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: jeton
+    label: "No token in the scripts or in the history"
+    tests:
+      - test_aucun_jeton_dans_les_scripts_ni_l_historique
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+
+feedback: full

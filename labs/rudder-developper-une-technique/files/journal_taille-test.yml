@@ -1,0 +1,4 @@
+params:
+  taille_max: "40M"
+check:
+  - sh: "test -f /etc/systemd/journald.conf.d/taille.conf"

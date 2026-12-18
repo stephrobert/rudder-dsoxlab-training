@@ -1,0 +1,12 @@
+id: motd_lab
+name: Message d'accueil du lab
+version: "1.0"
+description: Pose le message d'accueil des machines gérées
+items:
+  - name: Message d'accueil
+    id: c00963c0-dd56-4a4a-9cd4-95cc078a3178
+    method: file_content
+    params:
+      path: /etc/motd
+      lines: Machine gérée par Rudder
+      enforce: "true"

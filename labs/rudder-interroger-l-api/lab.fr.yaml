@@ -1,0 +1,19 @@
+title: "Piloter Rudder par son API REST avec curl et jq"
+description: |
+  Un nouveau serveur d'API doit recevoir son fichier de configuration. Faites-le
+  sans l'interface web : créez un compte API en lecture seule avec une date de
+  fin, rangez son jeton dans un fichier d'en-tête protégé, posez une propriété
+  et créez une règle par l'API, puis enregistrez la conformité de cette règle.
+criteria:
+  - id: lecture
+    label: "Le compte lecture-lab lit et ne peut pas écrire"
+  - id: propriete
+    label: "web-02.lab porte role=api et garde site=lyon"
+  - id: regle
+    label: "La règle relie la directive au groupe des serveurs API"
+  - id: effet
+    label: "Le fichier est sur web-02.lab seulement, après un run"
+  - id: conformite
+    label: "La réponse enregistrée porte la conformité de cette règle"
+  - id: jeton
+    label: "Le jeton est dans un fichier 0600 et dans aucun historique"

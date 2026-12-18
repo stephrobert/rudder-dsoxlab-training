@@ -1,0 +1,293 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur poste-rudder.lab (la
+# machine jetable). Départ :
+# - serveur prêt, web-01.lab et web-02.lab acceptés, aucune règle, aucun
+#   groupe, aucune propriété de l'utilisateur ;
+# - la technique noyau_lab 1.0 déposée (vm.swappiness), employée par la
+#   directive « Noyau web-02 » dans la règle « Noyau web-02 », sur le groupe
+#   « Web-02 seul ». web-02 a fait son run : swappiness 10, routage 0 ;
+# - web-01 aux valeurs d'origine (60 et 0), sans réglage de journald ;
+# - sur le poste : rudderc, ~/noyau_lab (dépôt Git, commits 1.0 puis 1.1),
+#   ~/journal_taille (la technique du cours, en 1.0), le certificat du
+#   serveur dans ~/rudder.pem et le jeton du compte depot-lab dans
+#   ~/.rudder-jeton (0600).
+- name: Préparer le serveur Rudder
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+    - name: Présenter un certificat au nom rudder.lab
+      ansible.builtin.include_tasks: ../../shared/certificat-du-serveur.yml
+
+    - name: Autoriser la clé du compte de session du serveur sur le poste
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_target'] }}"
+
+- name: Enregistrer les deux agents
+  hosts: lab_temoin:lab_cible
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_serveur'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_serveur'] | first]['ansible_host'] }}"
+
+- name: Vider le serveur des objets du lab
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Retirer les techniques du challenge et du cours
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py retirer noyau_lab journal_taille
+        executable: python3
+      register: rudder_techniques_retirees
+      changed_when: rudder_techniques_retirees.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+- name: Ramener les agents aux valeurs d'origine
+  hosts: lab_temoin:lab_cible
+  become: true
+  tasks:
+    - name: Retirer les réglages que le cours et le challenge font écrire
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/sysctl.d/90-lab.conf
+          - /etc/systemd/journald.conf.d/taille.conf
+          - /etc/systemd/journald.conf.d/fichier.conf
+
+    - name: Lire les valeurs du noyau
+      ansible.builtin.command: sysctl -n vm.swappiness net.ipv4.ip_forward
+      register: rudder_noyau
+      changed_when: false
+
+    - name: Remettre les valeurs d'origine du noyau
+      ansible.builtin.command: sysctl -q -w vm.swappiness=60 net.ipv4.ip_forward=0
+      when: rudder_noyau.stdout_lines != ['60', '0']
+      changed_when: true
+
+    - name: Faire relire sa configuration à journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      changed_when: false
+
+- name: Déposer la 1.0 et l'appliquer à web-02
+  hosts: lab_serveur
+  become: true
+  vars:
+    dossier: /root/lab-noyau
+  tasks:
+    - name: Créer le dossier de la technique
+      ansible.builtin.file:
+        path: "{{ dossier }}"
+        state: directory
+        mode: "0700"
+
+    - name: Écrire la technique noyau_lab 1.0
+      ansible.builtin.copy:
+        dest: "{{ dossier }}/technique.yml"
+        mode: "0644"
+        content: "{{ lookup('ansible.builtin.file', 'technique-noyau-1.0.yml') }}\n"
+
+    - name: Déposer noyau_lab 1.0
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py deposer {{ dossier }}
+        executable: python3
+      changed_when: true
+
+    - name: Créer le groupe, la directive et la règle de web-02
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/techniques-maison.py regle "Noyau web-02" "Web-02 seul"
+          {{ groups['lab_cible'] | first }} noyau_lab 1.0 "Noyau web-02" swappiness=10
+        executable: python3
+      changed_when: true
+
+    - name: Retirer le dossier de la technique
+      ansible.builtin.file:
+        path: "{{ dossier }}"
+        state: absent
+
+    - name: Recréer le compte API depot-lab, en écriture pour 30 jours
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py compte depot-lab 30
+        executable: python3
+      register: rudder_compte
+      changed_when: true
+      no_log: true
+
+    - name: Lire le certificat du serveur
+      ansible.builtin.slurp:
+        src: /opt/rudder/etc/ssl/server.cert
+      register: rudder_certificat
+
+- name: Faire appliquer la 1.0 par web-02
+  hosts: lab_cible
+  become: true
+  tasks:
+    - name: Mettre à jour les politiques et lancer un run, jusqu'à swappiness 10
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || true
+        rudder agent run > /dev/null || true
+        sysctl -n vm.swappiness
+      args:
+        executable: /bin/bash
+      register: rudder_web02
+      until: rudder_web02.stdout | trim == '10'
+      retries: 6
+      delay: 5
+      changed_when: true
+
+- name: Préparer la machine jetable
+  hosts: lab_target
+  become: true
+  vars:
+    compte: "{{ ansible_user | default('ansible') }}"
+    maison: "/home/{{ ansible_user | default('ansible') }}"
+    serveur: "{{ groups['lab_serveur'] | first }}"
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Installer l'agent, rudderc et la bibliothèque de méthodes
+      ansible.builtin.include_tasks: ../../shared/poste-rudderc.yml
+
+    - name: Ouvrir l'accès SSH du poste vers web-01.lab et web-02.lab
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_temoin'] + groups['lab_cible'] }}"
+
+    - name: Retirer les dossiers et les fichiers de travail
+      ansible.builtin.file:
+        path: "{{ maison }}/{{ item }}"
+        state: absent
+      loop:
+        - noyau_lab
+        - journal_taille
+        - rudder.pem
+        - .rudder-jeton
+
+    - name: Ranger le certificat du serveur
+      ansible.builtin.copy:
+        dest: "{{ maison }}/rudder.pem"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ hostvars[serveur]['rudder_certificat']['content'] | b64decode }}"
+
+    - name: Ranger le jeton du compte depot-lab
+      ansible.builtin.copy:
+        dest: "{{ maison }}/.rudder-jeton"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0600"
+        content: "X-API-Token: {{ hostvars[serveur]['rudder_compte']['stdout_lines'] | last | trim }}\n"
+      no_log: true
+
+    - name: Créer les dossiers de travail
+      ansible.builtin.file:
+        path: "{{ maison }}/{{ item }}"
+        state: directory
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0755"
+      loop:
+        - noyau_lab
+        - journal_taille
+
+    - name: Écrire la 1.0 de noyau_lab et la technique du cours
+      ansible.builtin.copy:
+        dest: "{{ maison }}/{{ item.chemin }}"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ item.contenu }}"
+      loop:
+        - chemin: noyau_lab/.gitignore
+          contenu: "target/\n"
+        - chemin: noyau_lab/technique.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'technique-noyau-1.0.yml') }}\n"
+        - chemin: journal_taille/.gitignore
+          contenu: "target/\n"
+        - chemin: journal_taille/technique.yml
+          contenu: "{{ lookup('ansible.builtin.file', 'technique-journal-1.0.yml') }}\n"
+      loop_control:
+        label: "{{ item.chemin }}"
+
+    - name: Faire le premier commit des deux dépôts
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          umask 022
+          git init -q -b main
+          git add -A
+          git commit -q -m "{{ item.message }}"
+        chdir: "{{ maison }}/{{ item.dossier }}"
+        executable: /bin/bash
+      loop:
+        - dossier: noyau_lab
+          message: "Version 1.0, déposée"
+        - dossier: journal_taille
+          message: "Technique fournie"
+      loop_control:
+        label: "{{ item.dossier }}"
+      changed_when: true
+
+    - name: Écrire la 1.1 de noyau_lab
+      ansible.builtin.copy:
+        dest: "{{ maison }}/noyau_lab/technique.yml"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ lookup('ansible.builtin.file', 'technique-noyau-1.1.yml') }}\n"
+
+    - name: Commiter la 1.1
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.command:
+        argv:
+          - git
+          - commit
+          - -q
+          - -a
+          - -m
+          - "Version 1.1 : routage IPv4"
+        chdir: "{{ maison }}/noyau_lab"
+      changed_when: true

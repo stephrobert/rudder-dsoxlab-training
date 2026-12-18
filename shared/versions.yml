@@ -11,6 +11,26 @@ rudder_cle_url: https://repository.rudder.io/apt/rudder_apt_key.gpg
 rudder_cle_fichier: /etc/apt/keyrings/rudder_apt_key.gpg
 rudder_cle_empreinte: 7C1698177904212DD58CB4D19322C330474A19E8
 
+# rudderc, le compilateur de techniques, est copié du serveur
+# (/opt/rudder/bin/rudderc, livré par le paquet rudder-server épinglé
+# ci-dessus) : shared/poste-rudderc.yml exige qu'il annonce
+# `rudderc <rudder_lib_tag_voulu>`. L'adresse
+# repository.rudder.io/tools/rudderc/9.2/ n'est pas employée : elle sert la
+# tête de la branche 9.2, reconstruite chaque nuit, sans empreinte publiée.
+# La bibliothèque de méthodes que `rudderc test` charge : celle du tag de la
+# version du serveur, dans le dépôt Normation/rudder (policies/lib/tree).
+rudder_lib_tag_voulu: "9.2.2"
+
+# La forge du lab du pipeline (shared/forge-poste.yml), sur poste-rudder.lab.
+# Binaires officiels, vérifiés par l'empreinte publiée à côté de chacun.
+forgejo_version: "17.0.4"
+forgejo_sha256: 729c637657b305cc8ad60feadeef1f9774cfee07399a6c3299558033d1e7249e
+forgejo_runner_version: "13.3.0"
+forgejo_runner_sha256: 29c95bf65db9444abdd08851c46c26fd81fc6849033d2b055cadcedb1014c5de
+# Node.js sert à l'action checkout, que le runner exécute sur la machine.
+node_version: "26.15.1"
+node_sha256: 382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
+
 # Le réseau des agents, tel que le challenge du premier lab le fait déclarer.
 rudder_reseau_agents: 10.10.150.0/24
 

@@ -1,0 +1,197 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur poste-rudder.lab (la machine
+# jetable). Le poste a rudderc, la bibliothèque de méthodes sous
+# /opt/rudder-lib/tree, Git et umask 022. lighttpd est réinstallé avec sa
+# configuration d'origine et tourne. Trois dossiers de travail :
+# - ~/journal_taille : la technique journald du cours, juste, avec un cas ;
+# - ~/journal_casse : une copie que `rudderc check` refuse, deux erreurs ;
+# - ~/annonce : le dépôt du challenge, la technique du collègue et son test.
+- name: Ouvrir l'accès SSH du serveur vers le poste
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Autoriser la clé du compte de session du serveur sur le poste
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_target'] }}"
+
+- name: Préparer la machine jetable
+  hosts: lab_target
+  become: true
+  vars:
+    compte: "{{ ansible_user | default('ansible') }}"
+    maison: "/home/{{ ansible_user | default('ansible') }}"
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Installer l'agent, rudderc et la bibliothèque de méthodes
+      ansible.builtin.include_tasks: ../../shared/poste-rudderc.yml
+
+    - name: Retirer lighttpd et sa configuration
+      ansible.builtin.apt:
+        name: lighttpd
+        state: absent
+        purge: true
+
+    - name: Retirer les restes de configuration de lighttpd
+      ansible.builtin.file:
+        path: /etc/lighttpd
+        state: absent
+
+    - name: Installer lighttpd et curl
+      ansible.builtin.apt:
+        name:
+          - lighttpd
+          - curl
+        state: present
+
+    - name: Démarrer lighttpd
+      ansible.builtin.systemd_service:
+        name: lighttpd
+        state: started
+        enabled: true
+
+    - name: Retirer le réglage de journald posé par le cours
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: absent
+      register: journald_regle
+
+    - name: Faire reprendre à journald ses valeurs par défaut
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      when: journald_regle.changed
+
+    - name: Retirer les dossiers de travail
+      ansible.builtin.file:
+        path: "{{ maison }}/{{ item }}"
+        state: absent
+      loop:
+        - annonce
+        - journal_taille
+        - journal_casse
+
+    - name: Créer les dossiers de travail
+      ansible.builtin.file:
+        path: "{{ maison }}/{{ item }}"
+        state: directory
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0755"
+      loop:
+        - annonce/tests
+        - journal_taille/tests
+        - journal_casse
+
+    - name: Écrire les fichiers des dossiers de travail
+      ansible.builtin.copy:
+        dest: "{{ maison }}/{{ item.chemin }}"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ item.contenu }}"
+      loop:
+        - chemin: annonce/.gitignore
+          contenu: |
+            target/
+        - chemin: annonce/technique.yml
+          contenu: |
+            id: nom_annonce
+            name: Nom annoncé par lighttpd
+            version: "1.0"
+            parametres:
+              - name: nom_serveur
+                description: Le nom que lighttpd annonce dans l'en-tête Server
+            items:
+              - name: Écrire le nom annoncé
+                method: file_content
+                params:
+                  path: /etc/lighttpd/conf-enabled/90-nom.conf
+                  lines: 'server.tag = "${nom_serveur}"'
+                  enforce: oui
+              - name: Rendre le fichier lisible par lighttpd
+                method: permissions
+                params:
+                  path: /etc/lighttpd/conf-enabled/90-nom.conf
+                  mode: "644"
+                  owner: root
+                  group: root
+        - chemin: annonce/tests/annonce.yml
+          contenu: |
+            params:
+              nom_serveur: vitrine
+            check:
+              - sh: test -f /etc/lighttpd/conf-enabled/90-nom.conf
+        - chemin: journal_taille/.gitignore
+          contenu: |
+            target/
+        - chemin: journal_taille/technique.yml
+          contenu: |
+            id: journal_taille
+            name: Taille du journal
+            version: "1.0"
+            params:
+              - name: taille_max
+                description: Taille maximale du journal, par exemple 50M
+            items:
+              - name: Le journal ne dépasse pas sa taille
+                method: file_content
+                params:
+                  path: /etc/systemd/journald.conf.d/taille.conf
+                  lines: |-
+                    [Journal]
+                    SystemMaxUse=${taille_max}
+                  enforce: 'true'
+              - name: journald relit sa configuration
+                method: service_restart
+                condition: file_lines_present__etc_systemd_journald_conf_d_taille_conf_repaired
+                params:
+                  name: systemd-journald
+        - chemin: journal_taille/tests/petit.yml
+          contenu: |
+            params:
+              taille_max: 30M
+            check:
+              - sh: grep -x SystemMaxUse=30M /etc/systemd/journald.conf.d/taille.conf
+        - chemin: journal_casse/technique.yml
+          contenu: |
+            id: journal-taille
+            name: Taille du journal
+            version: "1.0"
+            params:
+              - name: taille_max
+                description: Taille maximale du journal, par exemple 50M
+            items:
+              - name: Le journal ne dépasse pas sa taille
+                method: file_contents
+                params:
+                  path: /etc/systemd/journald.conf.d/taille.conf
+                  lines: |-
+                    [Journal]
+                    SystemMaxUse=${taille_max}
+                  enforce: 'true'
+      loop_control:
+        label: "{{ item.chemin }}"
+
+    - name: Faire le premier commit des deux dépôts
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          umask 022
+          git init -q -b main
+          git add -A
+          git commit -q -m "{{ item.message }}"
+        chdir: "{{ maison }}/{{ item.dossier }}"
+        executable: /bin/bash
+      loop:
+        - dossier: annonce
+          message: "Technique du collègue"
+        - dossier: journal_taille
+          message: "Technique fournie"
+      loop_control:
+        label: "{{ item.dossier }}"
+      changed_when: true
