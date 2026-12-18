@@ -1,8 +1,20 @@
 {
-  "genere_le": "2026-12-17 19:42:19",
-  "dsoxlab": "dsoxlab 0.13.6",
+  "genere_le": "2026-12-18 18:28:45",
+  "dsoxlab": "dsoxlab 0.13.10",
   "rudder": "9.2.2-debian13",
   "labs": {
+    "rudder-accepter-par-un-hook": {
+      "id": "rudder-accepter-par-un-hook",
+      "chemin": "rudder-accepter-par-un-hook",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "7/7",
+      "duree_s": 854.1,
+      "pourquoi": "",
+      "date": "2026-12-18"
+    },
     "rudder-auditer-sans-appliquer": {
       "id": "rudder-auditer-sans-appliquer",
       "chemin": "rudder-auditer-sans-appliquer",
@@ -11,9 +23,21 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "4/4",
-      "duree_s": 102.1,
+      "duree_s": 78.4,
       "pourquoi": "",
-      "date": "2026-12-17"
+      "date": "2026-12-18"
+    },
+    "rudder-automatiser-en-python": {
+      "id": "rudder-automatiser-en-python",
+      "chemin": "rudder-automatiser-en-python",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "9/9",
+      "duree_s": 103.7,
+      "pourquoi": "",
+      "date": "2026-12-18"
     },
     "rudder-challenge-configurer-le-parc": {
       "id": "rudder-challenge-configurer-le-parc",
@@ -23,9 +47,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "7/7",
-      "duree_s": 188.1,
+      "duree_s": 162.9,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
     },
     "rudder-cibler-par-groupe": {
       "id": "rudder-cibler-par-groupe",
@@ -35,9 +59,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 300.0,
+      "duree_s": 157.8,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
     },
     "rudder-deployer-un-fichier-modele": {
       "id": "rudder-deployer-un-fichier-modele",
@@ -47,9 +71,33 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "6/6",
-      "duree_s": 159.3,
+      "duree_s": 145.5,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
+    },
+    "rudder-deposer-une-technique": {
+      "id": "rudder-deposer-une-technique",
+      "chemin": "rudder-deposer-une-technique",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 128.3,
+      "pourquoi": "",
+      "date": "2026-12-18"
+    },
+    "rudder-developper-une-technique": {
+      "id": "rudder-developper-une-technique",
+      "chemin": "rudder-developper-une-technique",
+      "verdict": "ROUGE",
+      "score_avant": null,
+      "score_apres": null,
+      "score_apres_reset": null,
+      "tests": null,
+      "duree_s": 408.2,
+      "pourquoi": "`dsoxlab run` a échoué (rc=2) : 0c n'ont pas réussi en 300 s. \nRuns de la forge (id, branche, état, commit) : [[178, 'livraison', 'success', \n'b02efbc5094f4e6c7f5e20f2c9939da87ba4800c'], [177, 'main', 'failure', \n'b02efbc5094f4e6c7f5e20f2c9939da87ba4800c']]\n  Sortie complète d'ansible : \n/home/bob/.local/state/dsoxlab/ansible/run-20261218T151902.324377Z-rudder-develo\npper-une-technique-setup-5a05e956dfea4ac1a4af2fa5d7fd985d.log\n",
+      "date": "2026-12-18"
     },
     "rudder-diagnostiquer-un-agent-muet": {
       "id": "rudder-diagnostiquer-un-agent-muet",
@@ -59,9 +107,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 664.3,
+      "duree_s": 1073.3,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
     },
     "rudder-diagnostiquer-une-non-conformite": {
       "id": "rudder-diagnostiquer-une-non-conformite",
@@ -71,9 +119,21 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "7/7",
-      "duree_s": 161.0,
+      "duree_s": 135.8,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
+    },
+    "rudder-ecrire-une-technique": {
+      "id": "rudder-ecrire-une-technique",
+      "chemin": "rudder-ecrire-une-technique",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 65.6,
+      "pourquoi": "",
+      "date": "2026-12-18"
     },
     "rudder-enregistrer-un-agent": {
       "id": "rudder-enregistrer-un-agent",
@@ -83,9 +143,21 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "6/6",
-      "duree_s": 214.0,
+      "duree_s": 244.6,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
+    },
+    "rudder-epreuve-avance": {
+      "id": "rudder-epreuve-avance",
+      "chemin": "rudder-epreuve-avance",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "6/6",
+      "duree_s": 204.0,
+      "pourquoi": "",
+      "date": "2026-12-18"
     },
     "rudder-epreuve-bases": {
       "id": "rudder-epreuve-bases",
@@ -95,9 +167,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "10/10",
-      "duree_s": 564.1,
+      "duree_s": 538.0,
       "pourquoi": "",
-      "date": "2026-12-17"
+      "date": "2026-12-18"
     },
     "rudder-gerer-des-utilisateurs": {
       "id": "rudder-gerer-des-utilisateurs",
@@ -107,9 +179,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "7/7",
-      "duree_s": 126.5,
+      "duree_s": 114.0,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
     },
     "rudder-installer-le-serveur": {
       "id": "rudder-installer-le-serveur",
@@ -119,9 +191,33 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "12/12",
-      "duree_s": 600.8,
+      "duree_s": 593.5,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
+    },
+    "rudder-interroger-l-api": {
+      "id": "rudder-interroger-l-api",
+      "chemin": "rudder-interroger-l-api",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "6/6",
+      "duree_s": 90.1,
+      "pourquoi": "",
+      "date": "2026-12-18"
+    },
+    "rudder-monter-de-version": {
+      "id": "rudder-monter-de-version",
+      "chemin": "rudder-monter-de-version",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 331.5,
+      "pourquoi": "",
+      "date": "2026-12-18"
     },
     "rudder-premiere-regle": {
       "id": "rudder-premiere-regle",
@@ -131,9 +227,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 160.6,
+      "duree_s": 159.0,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
     },
     "rudder-regler-un-conflit-de-proprietes": {
       "id": "rudder-regler-un-conflit-de-proprietes",
@@ -143,9 +239,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 208.5,
+      "duree_s": 210.7,
       "pourquoi": "",
-      "date": "2026-12-16"
+      "date": "2026-12-18"
     },
     "rudder-sauvegarder-restaurer": {
       "id": "rudder-sauvegarder-restaurer",
@@ -155,9 +251,21 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "8/8",
-      "duree_s": 308.3,
+      "duree_s": 298.5,
       "pourquoi": "",
-      "date": "2026-12-17"
+      "date": "2026-12-18"
+    },
+    "rudder-verifier-et-tester-une-technique": {
+      "id": "rudder-verifier-et-tester-une-technique",
+      "chemin": "rudder-verifier-et-tester-une-technique",
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "5/5",
+      "duree_s": 118.1,
+      "pourquoi": "",
+      "date": "2026-12-18"
     }
   }
 }
