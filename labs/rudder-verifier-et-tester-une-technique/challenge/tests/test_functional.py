@@ -19,7 +19,7 @@ aussi sur les techniques abîmées, et ne laisse rien sur la machine.
 
 from __future__ import annotations
 
-import random
+import secrets
 import time
 import uuid
 from typing import Any
@@ -162,7 +162,7 @@ def banc() -> Any:
 @pytest.fixture(scope="module")
 def resultats(banc: Banc) -> dict[str, Any]:
     """Tous les passages, joués une seule fois pour tous les tests."""
-    valeur = f"controle-{random.randint(1000, 9999)}"  # noqa: S311 - une valeur de test
+    valeur = f"controle-{1000 + secrets.randbelow(9000)}"
     r: dict[str, Any] = {"valeur": valeur}
     if banc.erreur_clone or banc.technique_apprenant is None:
         return r

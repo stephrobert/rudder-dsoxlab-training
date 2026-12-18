@@ -42,7 +42,8 @@ FORGE = "http://localhost:3000"
 API_FORGE = f"{FORGE}/api/v1"
 DEPOT = "apprenant/techniques"
 COPIE = "apprenant/controle-lab"
-SECRET = "RUDDER_DEPOT"  # noqa: S105 - le nom du secret de la forge, pas sa valeur
+# Nom de la variable secrète de la forge que lit le job de dépôt.
+VARIABLE_FORGE = "RUDDER_DEPOT"
 TECHNIQUE = "memcached_lab"
 AUTRE = "motd_lab"
 RUDDER = "https://rudder.lab/rudder/api/latest"
@@ -276,7 +277,7 @@ def copie() -> dict:
     code, corps = _forge("POST", "/user/repos", {"name": COPIE.split("/")[1], "private": True})
     if code != 201:
         raise RuntimeError(f"création de la copie : HTTP {code} {str(corps)[:200]}")
-    code, _ = _forge("PUT", f"/repos/{COPIE}/actions/secrets/{SECRET}", {"data": _lire(f"{JETONS}/controle")})
+    code, _ = _forge("PUT", f"/repos/{COPIE}/actions/secrets/{VARIABLE_FORGE}", {"data": _lire(f"{JETONS}/controle")})
     if code not in (201, 204):
         raise RuntimeError(f"secret de la copie : HTTP {code}")
     miroir = tempfile.mkdtemp(prefix="miroir-", dir=TRAVAIL)
@@ -328,7 +329,7 @@ def meme_numero(n: str) -> dict:
 
 
 def lecture_seule(n: str) -> dict:
-    code, _ = _forge("PUT", f"/repos/{COPIE}/actions/secrets/{SECRET}", {"data": _lire(f"{JETONS}/lecture")})
+    code, _ = _forge("PUT", f"/repos/{COPIE}/actions/secrets/{VARIABLE_FORGE}", {"data": _lire(f"{JETONS}/lecture")})
     if code not in (201, 204):
         raise RuntimeError(f"secret en lecture seule : HTTP {code}")
     clone = _cloner(COPIE, "livraison")
@@ -379,7 +380,7 @@ def main() -> int:
     }
     try:
         resultat = actions[action]()
-    except Exception as erreur:  # noqa: BLE001 : le test lit l'erreur et la cite
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError) as erreur:
         resultat = {"erreur": f"{type(erreur).__name__}: {erreur}"}
     finally:
         shutil.rmtree(TRAVAIL, ignore_errors=True)

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import contextlib
 import json
-import random
+import secrets
 import time
 import uuid
 from typing import Any
@@ -131,8 +131,8 @@ def banc() -> Any:
 @pytest.fixture(scope="module")
 def resultats(banc: Banc) -> dict[str, Any]:
     """Les quatre passages, joués une seule fois pour tous les tests."""
-    v1 = random.randint(1000, 4999)  # noqa: S311 - une valeur de test, pas un secret
-    v2 = random.randint(5000, 9999)  # noqa: S311
+    v1 = 1000 + secrets.randbelow(4000)
+    v2 = 5000 + secrets.randbelow(5000)
     r: dict[str, Any] = {"v1": v1, "v2": v2}
     if banc.erreur_clone or banc.lire("technique.yml") is None:
         return r

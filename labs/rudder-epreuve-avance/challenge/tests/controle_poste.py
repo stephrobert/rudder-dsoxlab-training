@@ -100,7 +100,7 @@ def main() -> int:
         return 0
     try:
         resultat = cas_de_test()
-    except Exception as e:  # noqa: BLE001 - tout échec se rapporte au test
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
         resultat = {"erreur": f"{type(e).__name__}: {e}"}
     print(json.dumps(resultat))
     return 0
