@@ -86,5 +86,11 @@ criteria:
       - test_aucun_jeton_dans_les_scripts_ni_l_historique
     lessons:
       - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
+  - id: en-trop
+    label: "A directive added to the rule is removed, the rule keeps its id"
+    tests:
+      - test_une_directive_en_trop_est_retiree_de_la_regle
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/
 
 feedback: full

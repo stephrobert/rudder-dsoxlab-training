@@ -22,3 +22,5 @@ criteria:
     label: "Le rapport nomme chaque machine et la règle, avec un état"
   - id: jeton
     label: "Aucun jeton dans les scripts ni dans l'historique"
+  - id: en-trop
+    label: "Une directive ajoutée à la règle est retirée, la règle garde son identifiant"

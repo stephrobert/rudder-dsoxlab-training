@@ -1,10 +1,10 @@
 ---
 # Joué par `dsoxlab run` avant d'ouvrir la session, sur rudder.lab.
 # Le serveur est prêt et présente un certificat au nom rudder.lab, comme à la
-# fin de la leçon sur l'API. Aucun hook d'acceptation, aucun fichier de
-# /etc/rudder-hook, aucun compte API du lab. web-01.lab et web-02.lab viennent
-# d'être réinstallés : chacun a un identifiant et un certificat neufs, et
-# attend d'être accepté.
+# fin de la leçon sur l'API. Aucun hook d'acceptation, aucun compte API du lab.
+# web-01.lab et web-02.lab viennent d'être réinstallés : chacun a un
+# identifiant et un certificat neufs, et attend d'être accepté. Seule la liste
+# de l'équipe, /etc/rudder-hook/machines-attendues, est posée à la fin.
 - name: Préparer le serveur Rudder
   hosts: lab_target
   become: true
@@ -58,7 +58,8 @@
         - entete-cours
         - rudder.pem
         - attente.json
-        - agent-web-02.pem
+        - agent-web-01.pem
+        - equipe.txt
         - essai-liste
 
 - name: Remettre les deux agents en attente, avec une identité neuve
@@ -84,3 +85,39 @@
       ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
       vars:
         rudder_agents: "{{ groups['lab_attendue'] + groups['lab_inconnue'] }}"
+
+# La liste de l'équipe : une ligne par machine, « empreinte nom ». Elle porte la
+# machine attendue, et un piège : l'empreinte de la machine inconnue sous un
+# autre nom. Un hook qui ne compare que l'empreinte accepte donc l'inconnue.
+- name: Écrire la liste des machines attendues
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Lire l'empreinte du certificat de chaque agent
+      ansible.builtin.command:
+        cmd: openssl x509 -in /opt/rudder/etc/ssl/agent.cert -noout -fingerprint -sha256
+      delegate_to: "{{ item }}"
+      loop:
+        - "{{ groups['lab_attendue'] | first }}"
+        - "{{ groups['lab_inconnue'] | first }}"
+      register: rudder_empreintes
+      changed_when: false
+
+    - name: Créer le dossier des fichiers du hook
+      ansible.builtin.file:
+        path: /etc/rudder-hook
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Écrire la liste des machines attendues
+      ansible.builtin.copy:
+        dest: /etc/rudder-hook/machines-attendues
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Machines attendues : une ligne par machine, « empreinte nom ».
+          {{ rudder_empreintes.results[0].stdout.split('=', 1)[1] }} {{ groups['lab_attendue'] | first }}
+          {{ rudder_empreintes.results[1].stdout.split('=', 1)[1] }} web-03.lab
