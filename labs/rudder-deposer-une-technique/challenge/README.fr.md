@@ -34,7 +34,7 @@ Gardez la directive « Noyau web-02 » : ne la remplacez pas par une autre.
 ## Les repères
 
 - L'API se joint depuis la machine jetable par
-  `curl --cacert ~/rudder.pem -H @$HOME/.rudder-jeton https://rudder.lab/rudder/api/latest/…`.
+  `curl --cacert ~/rudder.pem -H @$HOME/.rudder-jeton https://rudder.lab/rudder/api/24/…`.
 - Lire le noyau d'une machine :
   `ssh web-02.lab /usr/sbin/sysctl -n vm.swappiness net.ipv4.ip_forward`.
   Sans `sudo`, `sysctl` n'est pas dans le `PATH`, d'où le chemin complet.

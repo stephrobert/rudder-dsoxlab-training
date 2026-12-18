@@ -34,7 +34,7 @@ Keep the "Noyau web-02" directive: do not replace it with another one.
 ## Pointers
 
 - From the disposable machine, the API answers at
-  `curl --cacert ~/rudder.pem -H @$HOME/.rudder-jeton https://rudder.lab/rudder/api/latest/…`.
+  `curl --cacert ~/rudder.pem -H @$HOME/.rudder-jeton https://rudder.lab/rudder/api/24/…`.
 - Read the kernel of a machine:
   `ssh web-02.lab /usr/sbin/sysctl -n vm.swappiness net.ipv4.ip_forward`.
   Without `sudo`, `sysctl` is not in the `PATH`, hence the full path.
