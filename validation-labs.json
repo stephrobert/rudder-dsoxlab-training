@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-18 18:28:45",
+  "genere_le": "2026-12-18 19:16:16",
   "dsoxlab": "dsoxlab 0.13.10",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -83,7 +83,7 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 128.3,
+      "duree_s": 123.8,
       "pourquoi": "",
       "date": "2026-12-18"
     },
