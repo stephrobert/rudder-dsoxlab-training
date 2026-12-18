@@ -1,0 +1,108 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur poste-rudder.lab (la machine
+# jetable). Le poste a l'agent Rudder installé mais jamais rattaché, rudderc,
+# la bibliothèque de méthodes sous /opt/rudder-lib/tree, Git et umask 022.
+# fail2ban n'est pas installé, journald n'a aucun réglage du cours. Le dépôt
+# ~/bannissement contient deux cas de test et un .gitignore, sans technique.
+- name: Ouvrir l'accès SSH du serveur vers le poste
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Autoriser la clé du compte de session du serveur sur le poste
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_target'] }}"
+
+- name: Préparer la machine jetable
+  hosts: lab_target
+  become: true
+  vars:
+    compte: "{{ ansible_user | default('ansible') }}"
+    depot: "/home/{{ ansible_user | default('ansible') }}/bannissement"
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Installer l'agent, rudderc et la bibliothèque de méthodes
+      ansible.builtin.include_tasks: ../../shared/poste-rudderc.yml
+
+    - name: Retirer fail2ban et sa configuration
+      ansible.builtin.apt:
+        name: fail2ban
+        state: absent
+        purge: true
+
+    - name: Retirer les restes de configuration de fail2ban
+      ansible.builtin.file:
+        path: /etc/fail2ban
+        state: absent
+
+    - name: Retirer le réglage de journald posé par le cours
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: absent
+      register: journald_regle
+
+    - name: Faire reprendre à journald ses valeurs par défaut
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      when: journald_regle.changed
+
+    - name: Retirer les dossiers de travail du cours et du challenge
+      ansible.builtin.file:
+        path: "/home/{{ compte }}/{{ item }}"
+        state: absent
+      loop:
+        - bannissement
+        - journal_taille
+
+    - name: Créer le dépôt du challenge
+      ansible.builtin.file:
+        path: "{{ depot }}/tests"
+        state: directory
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0755"
+
+    - name: Écrire le .gitignore et les deux cas de test fournis
+      ansible.builtin.copy:
+        dest: "{{ depot }}/{{ item.chemin }}"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0644"
+        content: "{{ item.contenu }}"
+      loop:
+        - chemin: .gitignore
+          contenu: |
+            target/
+        - chemin: tests/une-heure.yml
+          contenu: |
+            # Un site qui bannit une heure.
+            params:
+              duree_bannissement: '3600'
+            check:
+              - sh: test "$(fail2ban-client get sshd bantime)" = 3600
+        - chemin: tests/un-jour.yml
+          contenu: |
+            # Un site qui bannit un jour.
+            params:
+              duree_bannissement: '86400'
+            check:
+              - sh: test "$(fail2ban-client get sshd bantime)" = 86400
+      loop_control:
+        label: "{{ item.chemin }}"
+
+    - name: Faire le premier commit du dépôt
+      become: true
+      become_user: "{{ compte }}"
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          umask 022
+          git init -q
+          git add .gitignore tests/une-heure.yml tests/un-jour.yml
+          git commit -q -m "Cas de test fournis"
+        chdir: "{{ depot }}"
+        executable: /bin/bash
+      changed_when: true

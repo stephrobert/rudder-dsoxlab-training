@@ -1,0 +1,26 @@
+id: noyau_lab
+name: Noyau du lab
+version: "1.1"
+description: Règle la tendance du noyau à utiliser le swap et le routage IPv4
+params:
+  - name: swappiness
+    id: aefc0ecc-57de-41c0-8fbe-088154e0755d
+    description: Valeur de vm.swappiness, de 0 à 100
+  - name: routage
+    description: 1 pour router les paquets IPv4, 0 pour ne pas les router
+items:
+  - name: Swappiness
+    id: 92864650-f8ed-4241-b5ce-a26ccb545428
+    method: sysctl_value
+    params:
+      key: vm.swappiness
+      value: ${swappiness}
+      filename: 90-lab
+      option: ""
+  - name: Routage IPv4
+    method: sysctl_value
+    params:
+      key: net.ipv4.ip_forward
+      value: ${routage}
+      filename: 90-lab
+      option: ""

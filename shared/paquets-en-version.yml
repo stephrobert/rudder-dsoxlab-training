@@ -1,0 +1,40 @@
+---
+# Amène des paquets Rudder à une version précise par apt, en montée comme en
+# descente, sans remettre la machine à blanc : le node garde son identifiant,
+# ses clés et son acceptation. Les fichiers de réglage modifiés sont gardés
+# (force-confold, le réglage par défaut du module apt).
+# Attend les variables de shared/versions.yml, plus :
+#   rudder_branche_voulue  dossier du dépôt (9.2 ou 9.2.1)
+#   rudder_paquet_voulu    version des paquets (9.2.1-debian13)
+#   rudder_paquets_voulus  noms des paquets
+# Rend `rudder_version_changee` (changed quand apt a monté ou descendu).
+- name: Relever les paquets installés
+  ansible.builtin.package_facts:
+
+- name: Partir d'une liste vide
+  ansible.builtin.set_fact:
+    rudder_paquets_a_changer: []
+
+- name: Lister les paquets qui ne sont pas à la version voulue
+  ansible.builtin.set_fact:
+    rudder_paquets_a_changer: "{{ rudder_paquets_a_changer + [item] }}"
+  loop: "{{ rudder_paquets_voulus }}"
+  when: >-
+    item not in ansible_facts.packages
+    or ansible_facts.packages[item][0].version != rudder_paquet_voulu
+
+- name: Pointer la source apt sur le dossier {{ rudder_branche_voulue }}
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/rudder.list
+    mode: "0644"
+    content: >
+      deb [arch=amd64 signed-by={{ rudder_cle_fichier }}]
+      http://repository.rudder.io/apt/{{ rudder_branche_voulue }}/ {{ rudder_suite_debian }} main
+
+- name: Installer {{ rudder_paquets_voulus | join(', ') }} en {{ rudder_paquet_voulu }}
+  ansible.builtin.apt:
+    name: "{{ rudder_paquets_voulus | map('regex_replace', '$', '=' ~ rudder_paquet_voulu) | list }}"
+    allow_downgrade: true
+    update_cache: true
+  register: rudder_version_changee
+  when: rudder_paquets_a_changer | length > 0

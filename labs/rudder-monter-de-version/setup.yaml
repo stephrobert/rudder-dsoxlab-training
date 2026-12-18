@@ -1,0 +1,118 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur rudder.lab.
+# Le parc part de l'état commun du catalogue (serveur prêt, deux agents
+# acceptés, en 9.2.2), puis ses paquets redescendent en 9.2.1 par apt, source
+# `apt/9.2.1/` comprise. La descente garde la configuration et les
+# enregistrements, comme le retour par apt de la leçon. Aucune sauvegarde.
+- name: Amener le serveur en 9.2.1
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    # Une sauvegarde arrête ces services, puis désactive l'agent : un lab
+    # interrompu au milieu les laisserait arrêtés.
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Relever les paquets installés
+      ansible.builtin.package_facts:
+
+    # Déjà en 9.2.1 : c'est ce setup qui l'a fait, le serveur est prêt.
+    - name: Amener rudder.lab à un serveur prêt
+      when: >-
+        'rudder-server' not in ansible_facts.packages
+        or ansible_facts.packages['rudder-server'][0].version != '9.2.1-debian13'
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+    - name: Redescendre les paquets du serveur en 9.2.1
+      ansible.builtin.include_tasks: ../../shared/paquets-en-version.yml
+      vars:
+        rudder_branche_voulue: "9.2.1"
+        rudder_paquet_voulu: "9.2.1-debian13"
+        rudder_paquets_voulus: [rudder-server, rudder-agent, rudder-relay]
+
+    - name: Démarrer Jetty si la descente l'a laissé arrêté
+      ansible.builtin.include_tasks: ../../shared/jetty-demarre.yml
+
+    - name: Attendre que l'interface réponde
+      ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/
+      register: rudder_ui
+      until: rudder_ui.stdout == "200"
+      retries: 60
+      delay: 5
+      changed_when: false
+
+    # La leçon en a eu besoin de deux après la descente.
+    - name: Jouer deux runs du serveur après la descente
+      when: rudder_version_changee is changed
+      ansible.builtin.command: rudder agent run
+      loop: [1, 2]
+      changed_when: true
+
+    - name: Retirer les sauvegardes d'un essai précédent
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /root/sauvegarde-9.2.1
+        - /root/sauvegarde-9.2.2
+
+- name: Amener les deux agents en 9.2.1
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Relever les paquets installés
+      ansible.builtin.package_facts:
+
+    - name: Amener l'agent à un node accepté qui rend compte
+      when: >-
+        'rudder-agent' not in ansible_facts.packages
+        or ansible_facts.packages['rudder-agent'][0].version != '9.2.1-debian13'
+      ansible.builtin.include_tasks: ../../shared/agent-installe.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+    - name: Remettre l'agent en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redescendre l'agent en 9.2.1
+      ansible.builtin.include_tasks: ../../shared/paquets-en-version.yml
+      vars:
+        rudder_branche_voulue: "9.2.1"
+        rudder_paquet_voulu: "9.2.1-debian13"
+        rudder_paquets_voulus: [rudder-agent]
+
+    - name: Faire rendre compte à l'agent en 9.2.1
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || exit 1
+        rudder agent run | grep -q 'Reports sent'
+      args:
+        executable: /bin/bash
+      register: rudder_run_agent
+      until: rudder_run_agent.rc == 0
+      retries: 18
+      delay: 10
+      changed_when: true
+
+- name: Ouvrir l'accès SSH du serveur vers les agents
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Poser la clé du compte ansible du serveur sur les agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_agent'] + groups['lab_demo'] }}"

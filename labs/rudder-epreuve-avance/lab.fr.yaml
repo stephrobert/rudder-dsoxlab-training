@@ -1,0 +1,20 @@
+title: "Épreuve : Rudder avancé"
+description: |
+  Écrivez une technique qui règle le nombre maximal de connexions de
+  PostgreSQL, avec son cas de test. Déposez-la par l'API, appliquez-la au
+  groupe des bases avec une valeur portée par une propriété du node, et
+  ramenez une règle supprimée cette nuit, avec son identifiant d'origine.
+  Aucun indice, aucun retour avant la fin.
+criteria:
+  - id: technique
+    label: "Le serveur liste pg_connexions avec son paramètre connexions"
+  - id: regle
+    label: "Une directive fondée sur elle et une règle visent le groupe des bases"
+  - id: groupe
+    label: "PostgreSQL emploie la valeur sur web-01 seulement"
+  - id: propriete
+    label: "Une propriété changée arrive au service au run suivant"
+  - id: restauration
+    label: "La règle supprimée est revenue avec son identifiant, et répare son fichier"
+  - id: test
+    label: "Le cas de test passe sur la technique et échoue sur une technique abîmée"

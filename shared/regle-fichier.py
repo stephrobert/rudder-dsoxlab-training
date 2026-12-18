@@ -6,7 +6,8 @@ Joué en root sur le serveur, par `ansible.builtin.script`, après
 regles-vierges.py et groupe-des-agents.py : il crée sans regarder l'existant.
 Le mode Enforce est écrit sur la directive elle-même, il ne vient pas du
 réglage global. La règle désactivée n'envoie rien aux agents. Si une règle porte
-déjà ce nom, la directive s'y ajoute.
+déjà ce nom, la directive s'y ajoute. Avec `-` à la place de REGLE (et de
+GROUPE), seule la directive est créée, sans règle.
 """
 
 from __future__ import annotations
@@ -75,7 +76,6 @@ def _parametres(chemin: str, contenu: str) -> dict:
 
 def main() -> int:
     nom, nom_regle, nom_groupe, chemin, contenu = sys.argv[1:6]
-    groupe = next(g["id"] for g in _appel("GET", "/groups")["groups"] if g["displayName"] == nom_groupe)
     directive = _appel("PUT", "/directives", {
         "techniqueName": "checkGenericFileContent",
         "techniqueVersion": "8.0",
@@ -83,6 +83,10 @@ def main() -> int:
         "policyMode": "enforce",
         "parameters": _parametres(chemin, base64.b64decode(contenu).decode("utf-8")),
     })["directives"][0]["id"]
+    if nom_regle == "-":
+        print(f"directive créée, sans règle : {nom}")
+        return 0
+    groupe = next(g["id"] for g in _appel("GET", "/groups")["groups"] if g["displayName"] == nom_groupe)
     existante = next((r for r in _appel("GET", "/rules")["rules"] if r["displayName"] == nom_regle), None)
     if existante:
         _appel("POST", f"/rules/{existante['id']}", {"directives": [*existante["directives"], directive]})

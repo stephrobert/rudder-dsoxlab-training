@@ -1,0 +1,86 @@
+---
+# Joué par `dsoxlab run` avant d'ouvrir la session, sur rudder.lab.
+# Le serveur est prêt et présente un certificat au nom rudder.lab, comme à la
+# fin de la leçon sur l'API. Aucun hook d'acceptation, aucun fichier de
+# /etc/rudder-hook, aucun compte API du lab. web-01.lab et web-02.lab viennent
+# d'être réinstallés : chacun a un identifiant et un certificat neufs, et
+# attend d'être accepté.
+- name: Préparer le serveur Rudder
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    # Un lab de sauvegarde interrompu laisse ces services arrêtés.
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Amener rudder.lab à un serveur prêt
+      ansible.builtin.include_tasks: ../../shared/serveur-installe.yml
+
+    - name: Présenter un certificat au nom rudder.lab
+      ansible.builtin.include_tasks: ../../shared/certificat-du-serveur.yml
+
+    # Avant de remettre les agents en attente : un hook laissé par un essai
+    # précédent les accepterait aussitôt.
+    - name: Retirer les hooks d'acceptation et leurs fichiers
+      ansible.builtin.include_tasks: ../../shared/hooks-du-serveur-retires.yml
+
+    - name: Installer curl, jq et openssl
+      ansible.builtin.apt:
+        name:
+          - curl
+          - jq
+          - openssl
+        state: present
+
+    - name: Retirer les comptes API du hook et du cours
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py retirer-comptes hook-acceptation cours-hook
+        executable: python3
+      register: rudder_comptes_retires
+      changed_when: rudder_comptes_retires.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les fichiers du cours
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
+        state: absent
+      loop:
+        - entete-cours
+        - rudder.pem
+        - attente.json
+        - agent-web-02.pem
+        - essai-liste
+
+- name: Remettre les deux agents en attente, avec une identité neuve
+  hosts: lab_attendue:lab_inconnue
+  become: true
+  # Le service du port 5309 redémarre après chaque node retiré.
+  serial: 1
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Amener l'agent à un node en attente d'acceptation
+      ansible.builtin.include_tasks: ../../shared/agent-en-attente.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+        rudder_serveur_ip: "{{ hostvars[groups['lab_target'] | first]['ansible_host'] }}"
+
+- name: Ouvrir l'accès SSH du serveur vers les agents
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Autoriser la clé du compte de session sur les deux agents
+      ansible.builtin.include_tasks: ../../shared/cle-ssh-agents.yml
+      vars:
+        rudder_agents: "{{ groups['lab_attendue'] + groups['lab_inconnue'] }}"

@@ -1,0 +1,18 @@
+title: "Écrire une technique Rudder en YAML avec rudderc"
+description: |
+  L'équipe veut régler la durée pendant laquelle fail2ban bannit une adresse
+  sur SSH, avec une valeur par site. Écrivez une technique qui installe
+  fail2ban, écrit sa durée de bannissement depuis un paramètre et ne recharge
+  le service que si le fichier change. Essayez-la sur la machine jetable avec
+  rudderc, puis commitez-la.
+criteria:
+  - id: construction
+    label: "La technique commitée se construit, avec l'identifiant et le paramètre demandés"
+  - id: premiere-valeur
+    label: "fail2ban emploie la première valeur choisie par le contrôle"
+  - id: seconde-valeur
+    label: "fail2ban suit une seconde valeur"
+  - id: rien-pour-rien
+    label: "Un passage de plus avec la même valeur ne relance rien"
+  - id: ecart-repare
+    label: "Un fichier changé à la main est remis, et fail2ban emploie de nouveau la valeur"

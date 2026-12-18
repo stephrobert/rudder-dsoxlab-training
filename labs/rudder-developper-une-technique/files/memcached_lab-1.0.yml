@@ -1,0 +1,28 @@
+id: memcached_lab
+name: Memcached du lab
+version: "1.0"
+description: Installe memcached et règle sa mémoire
+params:
+  - name: memoire
+    id: 61ea469a-78f3-46e0-9b65-5fadb140a51c
+    description: Mémoire de memcached en Mo, par exemple 128
+items:
+  - name: Paquet memcached
+    id: 90e1c38f-21eb-474e-94e0-ab224cf87e64
+    method: package_present
+    params:
+      name: memcached
+  - name: Mémoire de memcached
+    id: 681edd23-a6ba-4cf1-a08b-e4bb477acd21
+    method: file_key_value_present
+    params:
+      path: /etc/memcached.conf
+      key: "-m"
+      value: "${memoire}"
+      separator: " "
+  - name: memcached relit sa configuration
+    id: 3c6f425e-1388-4b83-85f6-70901f93a534
+    method: service_restart
+    condition: file_key_value_present__etc_memcached_conf_repaired
+    params:
+      name: memcached

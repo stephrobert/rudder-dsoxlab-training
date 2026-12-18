@@ -1,0 +1,16 @@
+title: "Monter un serveur Rudder et ses agents de la 9.2.1 à la 9.2.2"
+description: |
+  Le parc tourne encore en Rudder 9.2.1. Sauvegardez le serveur, montez-le en
+  9.2.2 avec apt, lancez son run juste après, montez les deux agents, vérifiez
+  que leurs rapports arrivent, puis refaites une sauvegarde en 9.2.2.
+criteria:
+  - id: avant
+    label: "Une sauvegarde complète faite en 9.2.1, avant la montée"
+  - id: serveur
+    label: "Le serveur est en 9.2.2 et répond à son contrôle de santé"
+  - id: run
+    label: "Le serveur a joué un run depuis la montée"
+  - id: agents
+    label: "Les deux agents sont en 9.2.2 et leurs rapports sont acceptés"
+  - id: apres
+    label: "Une nouvelle sauvegarde complète faite en 9.2.2"

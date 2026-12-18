@@ -1,0 +1,23 @@
+title: "Livrer une technique par un pipeline CI"
+description: |
+  Un dépôt Git sur une forge locale porte deux techniques en version 1.0 et un
+  workflow qui les vérifie, les teste et les dépose sur le serveur Rudder. Ce
+  workflow a trois défauts. Corrigez-les, puis livrez la version 1.1 de la
+  technique memcached par le pipeline et faites-y passer la directive de web-01.
+criteria:
+  - id: version
+    label: "La directive de web-01 emploie une version livrée supérieure à 1.0"
+  - id: pipeline
+    label: "Cette version vient de la branche livraison, par un pipeline réussi"
+  - id: tests
+    label: "check et test passent, et le test refuse une technique abîmée"
+  - id: web01
+    label: "memcached sur web-01 emploie les deux valeurs, web-02 reste intact"
+  - id: branches
+    label: "Seule livraison dépose"
+  - id: numero
+    label: "Un contenu changé demande un numéro de version neuf"
+  - id: relecture
+    label: "Le pipeline rougit quand la version n'est pas arrivée"
+  - id: jeton
+    label: "Le jeton n'est dans aucun commit"

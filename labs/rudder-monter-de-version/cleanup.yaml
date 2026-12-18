@@ -1,0 +1,83 @@
+---
+# Joué par `dsoxlab clean` : remet le parc en 9.2.2, la version commune du
+# catalogue, source `apt/9.2/` comprise. La montée se fait par apt, sans
+# réinstaller : les labs suivants retrouvent leurs nodes acceptés. Le run du
+# serveur suit la montée, sans quoi les rapports des agents sont refusés
+# quelques minutes. Les sauvegardes du lab sont retirées.
+- name: Remettre le serveur en 9.2.2
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Remettre l'agent du serveur en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Redémarrer les services du serveur arrêtés pour une sauvegarde
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - rudder-server
+        - rudder-relayd
+
+    - name: Monter les paquets du serveur en 9.2.2
+      ansible.builtin.include_tasks: ../../shared/paquets-en-version.yml
+      vars:
+        rudder_branche_voulue: "{{ rudder_branche }}"
+        rudder_paquet_voulu: "{{ rudder_paquet }}"
+        rudder_paquets_voulus: [rudder-server, rudder-agent, rudder-relay]
+
+    - name: Démarrer Jetty si la montée l'a laissé arrêté
+      ansible.builtin.include_tasks: ../../shared/jetty-demarre.yml
+
+    - name: Attendre que l'interface réponde
+      ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" https://localhost/rudder/
+      register: rudder_ui
+      until: rudder_ui.stdout == "200"
+      retries: 60
+      delay: 5
+      changed_when: false
+
+    - name: Jouer le run du serveur après la montée
+      when: rudder_version_changee is changed
+      ansible.builtin.command: rudder agent run
+      changed_when: true
+
+    - name: Retirer les sauvegardes du lab
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /root/sauvegarde-9.2.1
+        - /root/sauvegarde-9.2.2
+
+- name: Remettre les deux agents en 9.2.2
+  hosts: lab_agent:lab_demo
+  become: true
+  tasks:
+    - name: Charger les versions du catalogue
+      ansible.builtin.include_vars: ../../shared/versions.yml
+
+    - name: Remettre l'agent en marche
+      ansible.builtin.include_tasks: ../../shared/agent-actif.yml
+
+    - name: Monter l'agent en 9.2.2
+      ansible.builtin.include_tasks: ../../shared/paquets-en-version.yml
+      vars:
+        rudder_branche_voulue: "{{ rudder_branche }}"
+        rudder_paquet_voulu: "{{ rudder_paquet }}"
+        rudder_paquets_voulus: [rudder-agent]
+
+    - name: Faire rendre compte à l'agent en 9.2.2
+      ansible.builtin.shell: |
+        rudder agent update > /dev/null || exit 1
+        rudder agent run | grep -q 'Reports sent'
+      args:
+        executable: /bin/bash
+      register: rudder_run_agent
+      until: rudder_run_agent.rc == 0
+      retries: 18
+      delay: 10
+      changed_when: true

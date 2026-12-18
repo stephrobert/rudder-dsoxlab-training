@@ -19,7 +19,7 @@ skills:
   - audit-mode
 distros:
   - debian13
-doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuve-bases/
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuves/equiper-le-parc-en-collecteurs/
 lab_type: capstone
 feedback: verdict
 exam_passing_score: 80

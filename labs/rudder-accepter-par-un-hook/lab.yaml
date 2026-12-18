@@ -1,0 +1,72 @@
+id: rudder-accepter-par-un-hook
+title: "Accept a Rudder machine with a hook"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  Two agents have just been reinstalled and wait for acceptance. Only one of
+  them is expected. Write a hook that accepts a machine from the fingerprint
+  of its agent certificate, leaves any other machine pending, and uses an API
+  account of its own.
+skills:
+  - rudder-hooks
+  - node-acceptance
+  - certificate-fingerprint
+  - rest-api
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+lab_type: lab
+estimated_time: 60m
+
+runtime:
+  type: vm
+  targets:
+    - name: serveur
+      host: rudder.lab
+      label_en: "Rudder server (rudder.lab)"
+      label_fr: "Serveur Rudder (rudder.lab)"
+      roles:
+        attendue: web-01.lab
+        inconnue: web-02.lab
+  default: serveur
+
+validation:
+  functional: true
+  security: true
+  persistence_after_reboot: false
+
+criteria:
+  - id: attendue
+    label: "The expected machine is accepted"
+    tests:
+      - test_la_machine_attendue_est_acceptee
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+  - id: inconnue
+    label: "The unknown machine stays pending"
+    tests:
+      - test_la_machine_inconnue_reste_en_attente
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+  - id: renvoi
+    label: "A new inventory of the unknown machine changes nothing"
+    tests:
+      - test_l_inconnue_reste_en_attente_apres_un_nouvel_inventaire
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+  - id: retour
+    label: "The expected machine, removed, comes back without a click"
+    tests:
+      - test_l_attendue_retiree_revient_sans_clic
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+  - id: compte
+    label: "The hook uses an API account of its own"
+    tests:
+      - test_le_hook_a_son_propre_compte
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+
+feedback: full

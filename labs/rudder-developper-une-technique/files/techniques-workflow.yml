@@ -1,0 +1,63 @@
+on: [push]
+
+jobs:
+  verifier:
+    runs-on: poste
+    strategy:
+      matrix:
+        technique: [memcached_lab, motd_lab]
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rudderc -d ${{ matrix.technique }} check -l /opt/rudder-lib/tree
+
+  tester:
+    needs: verifier
+    runs-on: poste
+    strategy:
+      matrix:
+        technique: [memcached_lab, motd_lab]
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tester sur le poste
+        run: |
+          cp -r /opt/rudder-lib/tree "$RUNNER_TEMP/lib"
+          sudo /usr/local/bin/rudderc -d ${{ matrix.technique }} test -l "$RUNNER_TEMP/lib"
+
+  deposer:
+    needs: tester
+    runs-on: poste
+    strategy:
+      fail-fast: false
+      matrix:
+        technique: [memcached_lab, motd_lab]
+    env:
+      API: https://rudder.lab/rudder/api/latest
+      T: ${{ matrix.technique }}
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Construire et déposer
+        working-directory: ${{ matrix.technique }}
+        env:
+          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+        run: |
+          v=$(sed -n "s/^version: *['\"]\{0,1\}\([0-9.]*\)['\"]\{0,1\}/\1/p" technique.yml)
+          echo "$T $v"
+          rudderc build --export -l /opt/rudder-lib/tree
+          python3 -m zipfile -e target/$T-$v.zip target/z
+          mv target/z/archive/techniques/ncf_techniques/$T/$v/technique target/z/archive/techniques/ncf_techniques/$T/$v/technique.yml
+          (cd target/z && python3 -m zipfile -c ../archive.zip archive)
+          f="$RUNNER_TEMP/jeton"
+          trap 'rm -f "$f"' EXIT
+          umask 077
+          printf 'X-API-Token: %s\n' "$RUDDER_TOKEN" > "$f"
+          curl -sS --cacert ../rudder.pem -H @"$f" -X POST "$API/archives/import" --form archive=@target/archive.zip
+          echo
+      - name: Relire
+        env:
+          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+        run: |
+          f="$RUNNER_TEMP/jeton"
+          trap 'rm -f "$f"' EXIT
+          umask 077
+          printf 'X-API-Token: %s\n' "$RUDDER_TOKEN" > "$f"
+          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/$T" | jq -e '.data.techniques[0] | {id}'

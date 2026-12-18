@@ -1,0 +1,44 @@
+---
+# Le certificat HTTPS du serveur au nom `rudder.lab`, comme la leçon api-rest
+# le pose. Sans lui, `curl --cacert` échoue (code 60) : le certificat d'origine
+# ne porte aucun nom. Il est refait avec la clé que les agents ont déjà retenue
+# (`localhost.priv`) : avec une clé neuve, les agents n'envoient plus de
+# rapports. Rien ne change si le certificat porte déjà ce nom.
+# À jouer sur le serveur, en root.
+- name: Lire les noms du certificat présenté par Apache
+  ansible.builtin.shell: |
+    set -o pipefail
+    openssl x509 -in /opt/rudder/etc/ssl/server.cert -noout -ext subjectAltName 2> /dev/null || true
+  args:
+    executable: /bin/bash
+  register: rudder_noms_du_certificat
+  changed_when: false
+
+- name: Refaire le certificat au nom rudder.lab, avec la clé des agents
+  when: "'DNS:rudder.lab' not in rudder_noms_du_certificat.stdout"
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -new
+      - -key
+      - /var/rudder/cfengine-community/ppkeys/localhost.priv
+      - -days
+      - "3650"
+      - -subj
+      - /UID=root
+      - -addext
+      - subjectAltName=DNS:rudder.lab
+      - -addext
+      - keyUsage=digitalSignature,keyEncipherment,dataEncipherment,keyCertSign
+      - -out
+      - /opt/rudder/etc/ssl/server.cert
+  register: rudder_certificat_refait
+  changed_when: true
+
+- name: Recharger Apache pour présenter le nouveau certificat
+  when: rudder_certificat_refait is changed
+  ansible.builtin.systemd_service:
+    name: apache2
+    state: reloaded

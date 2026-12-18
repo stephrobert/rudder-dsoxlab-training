@@ -35,6 +35,16 @@ infra:
     - name: web-02.lab
       distro: debian13
       role: agent
+  # La machine jetable du module « Développer des techniques » : `rudderc test`
+  # applique la technique pour de bon, donc on ne l'essaie ni sur le serveur ni
+  # sur un agent du parc. Montée seulement par les labs qui la citent. 2 Go :
+  # l'agent, la forge et son runner y tournent ensemble au dernier lab.
+  optional_hosts:
+    - name: poste-rudder.lab
+      distro: debian13
+      role: poste
+      ram_mb: 2048
+      vcpu: 2
   providers:
     kvm:
       libvirt_uri: "qemu:///system"
@@ -61,4 +71,13 @@ sections:
     title: Advanced Rudder
     description: Write your own techniques and extend the server.
     labs:
+      - rudder-interroger-l-api
+      - rudder-accepter-par-un-hook
+      - rudder-automatiser-en-python
       - rudder-sauvegarder-restaurer
+      - rudder-monter-de-version
+      - rudder-ecrire-une-technique
+      - rudder-verifier-et-tester-une-technique
+      - rudder-deposer-une-technique
+      - rudder-developper-une-technique
+      - rudder-epreuve-avance

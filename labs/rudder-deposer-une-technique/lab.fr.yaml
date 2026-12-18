@@ -1,0 +1,17 @@
+title: "Déposer une technique sur le serveur Rudder par l'API"
+description: |
+  Une technique qui règle le noyau tourne sur web-02 en version 1.0. Sa
+  version 1.1, qui active aussi le routage IPv4, attend dans un dépôt Git.
+  Déposez-la sur le serveur par l'API, faites-y passer la directive, et
+  vérifiez que web-02 l'applique pendant que web-01 reste intact.
+criteria:
+  - id: depot
+    label: "Le serveur liste noyau_lab en version 1.1"
+  - id: directive
+    label: "La directive emploie la version 1.1 avec les valeurs demandées"
+  - id: cible
+    label: "Après un run, le noyau de web-02 emploie les deux valeurs"
+  - id: temoin
+    label: "web-01 garde ses valeurs d'origine"
+  - id: reparation
+    label: "Un écart sur web-02 est réparé au run suivant"

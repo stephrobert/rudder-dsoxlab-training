@@ -1,0 +1,70 @@
+id: rudder-verifier-et-tester-une-technique
+title: "Check and test a Rudder technique with rudderc"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  A colleague left a technique that should make lighttpd announce a given
+  name. It does not keep its promise, and its only test is green. Repair the
+  technique, then write a test that fails when the technique is wrong and
+  leaves the machine as it found it.
+skills:
+  - rudderc
+  - techniques
+  - tests
+  - git
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+lab_type: lab
+estimated_time: 75m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: poste-rudder.lab
+      label_en: "Disposable machine (poste-rudder.lab)"
+      label_fr: "Machine jetable (poste-rudder.lab)"
+      roles:
+        serveur: rudder.lab
+  default: poste
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: construction
+    label: "The committed technique builds, with the required id and parameter"
+    tests:
+      - test_la_technique_commitee_se_construit
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+  - id: promesse
+    label: "With a value chosen by the check, lighttpd announces that value"
+    tests:
+      - test_lighttpd_annonce_la_valeur_choisie
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+  - id: test-vert
+    label: "Your test passes on your technique, from a fresh machine"
+    tests:
+      - test_votre_test_passe_sur_votre_technique
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+  - id: test-exigeant
+    label: "Your test fails on two broken techniques"
+    tests:
+      - test_votre_test_refuse_les_techniques_abimees
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+  - id: machine-rendue
+    label: "After your test, the machine is back to its starting state"
+    tests:
+      - test_votre_test_rend_la_machine_comme_avant
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/
+
+feedback: full

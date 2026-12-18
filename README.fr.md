@@ -37,7 +37,8 @@ l'éditeur sur Debian 13.
 - **`dsoxlab`**, le moteur, installé en outil autonome (voir plus bas).
 - **libvirt/KVM et `terraform`** : tous les labs se jouent sur des machines
   virtuelles, que `dsoxlab provision` crée sur votre poste.
-- **6 Go de RAM libre**, et jusqu'à 40 Go de disque.
+- **6 Go de RAM libre**, 8 Go pour les labs qui écrivent des techniques, et
+  jusqu'à 50 Go de disque.
 - **Un accès à Internet**, pour l'image Debian et les paquets Rudder.
 
 | Machine | Rôle | RAM | Disque |
@@ -45,6 +46,7 @@ l'éditeur sur Debian 13.
 | `rudder.lab` | serveur Rudder | 4 Go | 20 Go |
 | `web-01.lab` | agent | 1 Go | 10 Go |
 | `web-02.lab` | agent | 1 Go | 10 Go |
+| `poste-rudder.lab` | machine jetable pour écrire et essayer des techniques, créée seulement par les labs qui en ont besoin | 2 Go | 10 Go |
 
 `dsoxlab doctor` dit ce qui manque sur votre poste, et
 `dsoxlab doctor --fix` propose de l'installer.
@@ -70,7 +72,7 @@ dsoxlab doctor
 
 ```bash
 dsoxlab instructor bootstrap                   # votre clé SSH, une seule fois
-dsoxlab provision                              # créer les trois machines
+dsoxlab provision                              # créer le serveur et les deux agents
 dsoxlab list-labs                              # le catalogue, dans l'ordre
 dsoxlab run       rudder-installer-le-serveur  # préparer le lab et s'y connecter
 dsoxlab course    rudder-installer-le-serveur  # lire le cours
@@ -81,7 +83,7 @@ dsoxlab check     rudder-installer-le-serveur  # lancer les tests, noter
 Lancez `run` avant `check` : c'est lui qui prépare les machines. Bloqué ?
 `dsoxlab hint <id>` révèle un indice, dont le coût est déduit du score.
 
-Quand vous avez terminé, `dsoxlab destroy` supprime les trois machines.
+Quand vous avez terminé, `dsoxlab destroy` supprime toutes les machines.
 
 ### Garder à jour
 
@@ -113,7 +115,7 @@ change (issue dsoxlab #201) :
 
 | Runtime | Ce que le lab demande |
 |---|---|
-| `vm` | les trois machines créées par `dsoxlab provision`. La session s'ouvre en SSH sur l'une d'elles, et les tests interrogent le serveur et les agents. |
+| `vm` | les machines créées par `dsoxlab provision`, plus `poste-rudder.lab` pour les labs qui écrivent des techniques. La session s'ouvre en SSH sur l'une d'elles, et les tests interrogent le serveur, les agents ou la machine jetable. |
 
 ### Le modèle de validation
 
@@ -165,7 +167,7 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 | `rudder-challenge-configurer-le-parc` | Challenge : faire d'un serveur nu le portail interne avec Rudder | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/challenge-configurer-le-parc/) |
 | `rudder-auditer-sans-appliquer` | Vérifier une machine sans la modifier : Audit et Enforce | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/audit-enforce/) |
 | `rudder-diagnostiquer-une-non-conformite` | Trouver pourquoi une règle est sous 100 % | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/compliance/) |
-| `rudder-epreuve-bases` | Épreuve : les bases de Rudder | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuve-bases/) |
+| `rudder-epreuve-bases` | Épreuve : les bases de Rudder | r1 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuves/equiper-le-parc-en-collecteurs/) |
 
 ### Rudder avancé
 
@@ -173,9 +175,18 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 
 | Lab (id) | Titre | Niveau | Runtime | Guide compagnon |
 |---|---|---|---|---|
+| `rudder-interroger-l-api` | Piloter Rudder par son API REST avec curl et jq | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/) |
+| `rudder-accepter-par-un-hook` | Accepter une machine Rudder avec un hook | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/) |
+| `rudder-automatiser-en-python` | Automatiser Rudder en Python avec requests | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-python/) |
 | `rudder-sauvegarder-restaurer` | Remettre une règle supprimée et sauvegarder le serveur Rudder | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/) |
+| `rudder-monter-de-version` | Monter un serveur Rudder et ses agents de la 9.2.1 à la 9.2.2 | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/monter-version-serveur/) |
+| `rudder-ecrire-une-technique` | Écrire une technique Rudder en YAML avec rudderc | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/) |
+| `rudder-verifier-et-tester-une-technique` | Vérifier et tester une technique Rudder avec rudderc | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/) |
+| `rudder-deposer-une-technique` | Déposer une technique sur le serveur Rudder par l'API | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/) |
+| `rudder-developper-une-technique` | Livrer une technique par un pipeline CI | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/) |
+| `rudder-epreuve-avance` | Épreuve : Rudder avancé | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuves/regler-postgresql-par-une-technique/) |
 
-_13 labs, table générée par `scripts/gen_catalog.py`._
+_22 labs, table générée par `scripts/gen_catalog.py`._
 <!-- LABS:END -->
 
 ## Contribuer

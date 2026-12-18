@@ -1,0 +1,91 @@
+id: rudder-epreuve-avance
+title: "Exam: advanced Rudder"
+level: r2
+section: r2
+difficulty: advanced
+description: |
+  Write a technique that sets the maximum number of PostgreSQL connections,
+  with its test case. Deposit it through the API, apply it to the database
+  group with a value carried by a node property, and bring back a rule that
+  was deleted last night, with its original identifier. No hint, no feedback
+  before the end.
+skills:
+  - techniques
+  - rudderc
+  - rest-api
+  - node-properties
+  - restore
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuves/regler-postgresql-par-une-technique/
+lab_type: capstone
+feedback: verdict
+exam_passing_score: 80
+# Une compétence par contrôle bloquant : la technique déposée par l'API, le
+# résultat limité au groupe visé, et la règle revenue avec son identifiant.
+exam_blocking_checks:
+  - test_la_technique_est_sur_le_serveur
+  - test_l_etat_est_sur_le_groupe_seulement
+  - test_la_regle_supprimee_est_revenue
+estimated_time: 120m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: poste-rudder.lab
+      label_en: "Disposable machine (poste-rudder.lab)"
+      label_fr: "Machine jetable (poste-rudder.lab)"
+      roles:
+        serveur: rudder.lab
+        base: web-01.lab
+        web: web-02.lab
+  default: poste
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+# Le moteur ne montre jamais ces critères pendant `check` : une épreuve ne donne
+# rien. Le site les lit après l'envoi du résultat.
+criteria:
+  - id: technique
+    label: "The server lists pg_connexions with its connexions parameter"
+    tests:
+      - test_la_technique_est_sur_le_serveur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: regle
+    label: "A directive based on it and a rule target the database group"
+    tests:
+      - test_une_regle_vise_le_groupe_des_bases
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: groupe
+    label: "PostgreSQL uses the value on web-01 only"
+    tests:
+      - test_l_etat_est_sur_le_groupe_seulement
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: propriete
+    label: "A changed property reaches the service at the next run"
+    tests:
+      - test_la_propriete_pilote_le_service
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/
+  - id: restauration
+    label: "The deleted rule is back with its identifier, and repairs its file"
+    tests:
+      - test_la_regle_supprimee_est_revenue
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/exploiter-serveur/
+  - id: test
+    label: "The test case passes on the technique and fails on a damaged one"
+    tests:
+      - test_le_cas_de_test_sait_echouer
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/

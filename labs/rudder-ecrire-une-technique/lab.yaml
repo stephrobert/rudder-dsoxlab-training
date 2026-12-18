@@ -1,0 +1,70 @@
+id: rudder-ecrire-une-technique
+title: "Write a Rudder technique in YAML with rudderc"
+level: r2
+section: r2
+difficulty: intermediate
+description: |
+  The team wants to set how long fail2ban bans an address on SSH, with one
+  value per site. Write a technique that installs fail2ban, writes its ban
+  time from a parameter, and reloads the service only when the file changes.
+  Try it on the disposable machine with rudderc, then commit it.
+skills:
+  - rudderc
+  - techniques
+  - yaml
+  - git
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+lab_type: lab
+estimated_time: 75m
+
+runtime:
+  type: vm
+  targets:
+    - name: poste
+      host: poste-rudder.lab
+      label_en: "Disposable machine (poste-rudder.lab)"
+      label_fr: "Machine jetable (poste-rudder.lab)"
+      roles:
+        serveur: rudder.lab
+  default: poste
+
+validation:
+  functional: true
+  security: false
+  persistence_after_reboot: false
+
+criteria:
+  - id: construction
+    label: "The committed technique builds, with the required id and parameter"
+    tests:
+      - test_la_technique_commitee_se_construit
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+  - id: premiere-valeur
+    label: "fail2ban uses the first value chosen by the check"
+    tests:
+      - test_fail2ban_emploie_la_premiere_valeur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+  - id: seconde-valeur
+    label: "fail2ban follows a second value"
+    tests:
+      - test_fail2ban_suit_une_seconde_valeur
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+  - id: rien-pour-rien
+    label: "One more pass with the same value reloads nothing"
+    tests:
+      - test_un_passage_de_plus_ne_relance_rien
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+  - id: ecart-repare
+    label: "A file changed by hand is set back, and fail2ban uses the value again"
+    tests:
+      - test_un_fichier_change_a_la_main_est_remis
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/
+
+feedback: full

@@ -1,0 +1,112 @@
+---
+# Joué par `dsoxlab clean`. Sur le serveur : les techniques memcached_lab,
+# motd_lab et journal_taille, avec leurs règles et leurs directives, puis tout
+# objet de l'utilisateur et les comptes API du lab. Sur les agents : memcached
+# et les réglages de journald du cours. Sur le poste : les dépôts de la forge,
+# les dossiers de travail, le certificat et les jetons. rudderc, la forge et
+# son runner restent.
+- name: Vider le serveur des objets du lab
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Retirer les techniques du challenge et du cours
+      ansible.builtin.script:
+        cmd: ../../shared/techniques-maison.py retirer memcached_lab motd_lab journal_taille
+        executable: python3
+      register: rudder_techniques_retirees
+      changed_when: rudder_techniques_retirees.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les comptes API du lab
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py retirer-comptes depot-lab poste-lab controle-lab lecture-lab
+        executable: python3
+      register: rudder_comptes_retires
+      changed_when: rudder_comptes_retires.stdout_lines | last != 'changed=0'
+
+- name: Ramener les agents à leur départ
+  hosts: lab_temoin:lab_cible
+  become: true
+  tasks:
+    - name: Retirer memcached
+      ansible.builtin.include_tasks: ../../shared/paquets-purge.yml
+      vars:
+        rudder_paquets_retires: [memcached]
+
+    - name: Retirer les réglages de journald que le cours fait écrire
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/systemd/journald.conf.d/taille.conf
+          - /etc/systemd/journald.conf.d/fichier.conf
+
+    - name: Faire relire sa configuration à journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      changed_when: false
+
+- name: Remettre la machine jetable à son départ
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer memcached du poste, que les tests installent et règlent
+      ansible.builtin.apt:
+        name: memcached
+        state: absent
+        purge: true
+
+    - name: Lire le jeton de l'apprenant sur la forge
+      ansible.builtin.slurp:
+        src: /etc/forgejo/jeton-apprenant
+      register: forge_jeton_lu
+      failed_when: false
+      no_log: true
+
+    - name: Retirer les dépôts du lab de la forge
+      ansible.builtin.uri:
+        url: "http://localhost:3000/api/v1/repos/apprenant/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "token {{ forge_jeton_lu.content | b64decode | trim }}"
+        status_code: [204, 404]
+      loop: [techniques, journal, controle-lab]
+      when: forge_jeton_lu.content is defined
+      no_log: true
+
+    - name: Retirer les dossiers de travail, le certificat et les jetons
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "/home/{{ ansible_user | default('ansible') }}/techniques"
+        - "/home/{{ ansible_user | default('ansible') }}/journal_taille"
+        - "/home/{{ ansible_user | default('ansible') }}/rudder.pem"
+        - "/home/{{ ansible_user | default('ansible') }}/.rudder-jeton"
+        - "/home/{{ ansible_user | default('ansible') }}/.rudder-lecture"
+        - /root/.lab-controle
+
+    - name: Retirer le réglage de journald que le test du cours écrit sur le poste
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d/taille.conf
+        state: absent
+      register: rudder_taille_poste
+
+    - name: Faire relire sa configuration à journald sur le poste
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      when: rudder_taille_poste is changed

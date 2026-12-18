@@ -1,0 +1,63 @@
+---
+# Joué par `dsoxlab clean` : retire ce que le cours et le challenge ont créé.
+# Les règles, directives, groupes et propriétés de l'utilisateur disparaissent,
+# ainsi que les comptes API du lab. Sur le poste, les fichiers d'en-tête, le
+# certificat copié et les réponses sont retirés. Le certificat du serveur au
+# nom rudder.lab reste : la suite de la formation s'en sert. Les agents restent
+# enregistrés.
+- name: Retirer les objets et les comptes du lab
+  hosts: lab_serveur
+  become: true
+  tasks:
+    - name: Retirer les règles et les directives de l'utilisateur
+      ansible.builtin.script: ../../shared/regles-vierges.py
+      args:
+        executable: python3
+      register: rudder_regles_vierges
+      changed_when: rudder_regles_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les groupes et les propriétés de l'utilisateur
+      ansible.builtin.script: ../../shared/groupes-vierges.py
+      args:
+        executable: python3
+      register: rudder_groupes_vierges
+      changed_when: rudder_groupes_vierges.stdout_lines | last != 'changed=0'
+
+    - name: Retirer les comptes API du cours et du challenge
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py retirer-comptes lecture-lab ecriture-lab cours-lecture cours-ecriture
+        executable: python3
+      register: rudder_comptes_retires
+      changed_when: rudder_comptes_retires.stdout_lines | last != 'changed=0'
+
+- name: Retirer le fichier de configuration des agents
+  hosts: lab_target:lab_demo
+  become: true
+  tasks:
+    - name: Retirer le fichier que la règle du challenge écrit
+      ansible.builtin.include_tasks: ../../shared/fichiers-retires.yml
+      vars:
+        rudder_fichiers_retires:
+          - /etc/service-api.conf
+
+- name: Retirer les fichiers du poste de travail
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Retirer les fichiers d'en-tête, le certificat et les réponses
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user | default('ansible') }}/{{ item }}"
+        state: absent
+      loop:
+        - entete-lecture
+        - entete-ecriture
+        - entete-cours-lecture
+        - entete-cours-ecriture
+        - entete-faux
+        - rudder.pem
+        - conformite.json
+        - nodes.json
+        - node.json
+        - propriete.json
+        - regle.json
+        - refus.json

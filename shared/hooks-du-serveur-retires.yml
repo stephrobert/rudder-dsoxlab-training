@@ -1,0 +1,31 @@
+---
+# Retire du serveur les hooks d'acceptation posés par un lab, leurs fichiers et
+# leur journal. Les trois fichiers livrés avec Rudder restent :
+# auto-accept-nodes.example, hook-template et readme.adoc.
+# À jouer sur le serveur, en root.
+- name: Lister les hooks d'acceptation
+  ansible.builtin.find:
+    paths: /opt/rudder/etc/hooks.d/node-inventory-received-pending/
+    file_type: any
+    hidden: true
+    excludes:
+      - auto-accept-nodes.example
+      - hook-template
+      - readme.adoc
+  register: rudder_hooks_poses
+
+- name: Retirer les hooks d'acceptation
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ rudder_hooks_poses.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Retirer les fichiers et le journal des hooks
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/rudder-hook
+    - /var/log/rudder-hook-attendus.log

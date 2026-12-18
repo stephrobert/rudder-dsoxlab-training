@@ -1,0 +1,4 @@
+params:
+  memoire: "96"
+check:
+  - sh: "ps -o args= -C memcached | grep -q -- '-m 96 '"

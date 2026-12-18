@@ -1,0 +1,319 @@
+---
+# La forge du lab du pipeline, sur poste-rudder.lab : Forgejo, son runner et le
+# compte « apprenant ». Repris du socle mesuré sur l'atelier (essais 50 à 59),
+# avec deux différences :
+# - l'exécuteur est `host` : les jobs tournent sur le poste, en compte
+#   `runner`, qui peut lancer `sudo /usr/local/bin/rudderc` et rien d'autre.
+#   Cette règle donne root à quiconque pousse un cas de test : c'est acceptable
+#   ici parce que le poste est jetable, et le cours le dit ;
+# - la forge s'annonce sous `localhost:3000` : les jobs tournent sur la même
+#   machine, ils la joignent donc sans réglage de plus.
+# Idempotent : chaque étape regarde l'état réel (empreinte du binaire, service,
+# compte, jeton qui répond).
+# Attend les variables de shared/versions.yml et `rudder_compte_session`
+# (shared/poste-rudderc.yml).
+- name: Paquets de la forge et du runner
+  ansible.builtin.apt:
+    name: [git, curl, jq, sqlite3, xz-utils, openssl, python3, sudo]
+    state: present
+
+- name: Compte système git
+  ansible.builtin.user:
+    name: git
+    system: true
+    shell: /bin/bash
+    home: /var/lib/forgejo
+    create_home: true
+
+- name: Répertoires de Forgejo
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: git
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: /var/lib/forgejo, owner: git, mode: "0750"}
+    - {path: /etc/forgejo, owner: root, mode: "0770"}
+
+- name: Binaire Forgejo, vérifié par son empreinte
+  ansible.builtin.get_url:
+    url: "https://codeberg.org/forgejo/forgejo/releases/download/v{{ forgejo_version }}/forgejo-{{ forgejo_version }}-linux-amd64"
+    dest: /usr/local/bin/forgejo
+    checksum: "sha256:{{ forgejo_sha256 }}"
+    mode: "0755"
+
+- name: Secrets internes de Forgejo, générés une fois
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      umask 077
+      for s in INTERNAL_TOKEN SECRET_KEY JWT_SECRET; do
+        f=/etc/forgejo/$s
+        [ -s "$f" ] && continue
+        /usr/local/bin/forgejo generate secret "$s" > "$f"
+        echo cree
+      done
+    executable: /bin/bash
+  register: forge_secrets
+  changed_when: "'cree' in forge_secrets.stdout"
+
+- name: Lire les secrets internes
+  ansible.builtin.slurp:
+    src: "/etc/forgejo/{{ item }}"
+  loop: [INTERNAL_TOKEN, SECRET_KEY, JWT_SECRET]
+  register: forge_secrets_lus
+  no_log: true
+
+- name: Configuration app.ini
+  ansible.builtin.copy:
+    dest: /etc/forgejo/app.ini
+    owner: root
+    group: git
+    mode: "0640"
+    content: |
+      APP_NAME = Forge du lab Rudder
+      RUN_USER = git
+      RUN_MODE = prod
+      WORK_PATH = /var/lib/forgejo
+
+      [server]
+      HTTP_ADDR = 127.0.0.1
+      HTTP_PORT = 3000
+      ROOT_URL = http://localhost:3000/
+      DISABLE_SSH = true
+      LFS_START_SERVER = false
+
+      [database]
+      DB_TYPE = sqlite3
+      PATH = /var/lib/forgejo/data/forgejo.db
+
+      [security]
+      INSTALL_LOCK = true
+      INTERNAL_TOKEN = {{ forge_secrets_lus.results[0].content | b64decode | trim }}
+      SECRET_KEY = {{ forge_secrets_lus.results[1].content | b64decode | trim }}
+
+      [oauth2]
+      JWT_SECRET = {{ forge_secrets_lus.results[2].content | b64decode | trim }}
+
+      [service]
+      DISABLE_REGISTRATION = true
+
+      [actions]
+      ENABLED = true
+      DEFAULT_ACTIONS_URL = https://data.forgejo.org
+
+      [log]
+      LEVEL = Warn
+  no_log: true
+  register: forge_ini
+
+- name: Unité systemd de Forgejo
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/forgejo.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Forgejo, la forge du lab
+      After=network.target
+
+      [Service]
+      User=git
+      Group=git
+      WorkingDirectory=/var/lib/forgejo
+      ExecStart=/usr/local/bin/forgejo web --config /etc/forgejo/app.ini
+      Restart=always
+      Environment=USER=git HOME=/var/lib/forgejo FORGEJO_WORK_DIR=/var/lib/forgejo
+
+      [Install]
+      WantedBy=multi-user.target
+  register: forge_unite
+
+- name: Forgejo démarré, relancé si sa configuration a changé
+  ansible.builtin.systemd_service:
+    name: forgejo
+    state: "{{ 'restarted' if (forge_ini.changed or forge_unite.changed) else 'started' }}"
+    enabled: true
+    daemon_reload: true
+
+- name: Attendre que Forgejo réponde
+  ansible.builtin.uri:
+    url: http://localhost:3000/api/v1/version
+  register: forge_version
+  until: forge_version.status == 200
+  retries: 30
+  delay: 2
+
+- name: Compte apprenant sur la forge
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      F="/usr/local/bin/forgejo --config /etc/forgejo/app.ini --work-path /var/lib/forgejo"
+      if sudo -u git $F admin user list | awk '{print $2}' | grep -qx apprenant; then
+        echo present
+      else
+        sudo -u git $F admin user create --username apprenant --random-password \
+          --email apprenant@poste-rudder.lab --admin --must-change-password=false > /dev/null
+        echo cree
+      fi
+    executable: /bin/bash
+  register: forge_compte
+  changed_when: "'cree' in forge_compte.stdout"
+
+- name: Jeton de l'apprenant sur la forge, créé une fois
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      umask 077
+      f=/etc/forgejo/jeton-apprenant
+      if [ -s "$f" ] && curl -fsS -H @<(printf 'Authorization: token %s\n' "$(cat $f)") http://localhost:3000/api/v1/user > /dev/null; then
+        echo present; exit 0
+      fi
+      F="/usr/local/bin/forgejo --config /etc/forgejo/app.ini --work-path /var/lib/forgejo"
+      sudo -u git $F admin user generate-access-token --username apprenant \
+        --token-name "lab-$(date +%s)" --scopes all --raw > "$f"
+      echo cree
+    executable: /bin/bash
+  register: forge_jeton
+  changed_when: "'cree' in forge_jeton.stdout"
+
+- name: Lire le jeton de l'apprenant
+  ansible.builtin.slurp:
+    src: /etc/forgejo/jeton-apprenant
+  register: forge_jeton_lu
+  no_log: true
+
+# --- Runner --------------------------------------------------------------
+- name: Node.js pour l'action checkout
+  ansible.builtin.get_url:
+    url: "https://nodejs.org/dist/v{{ node_version }}/node-v{{ node_version }}-linux-x64.tar.xz"
+    dest: "/opt/node-v{{ node_version }}-linux-x64.tar.xz"
+    checksum: "sha256:{{ node_sha256 }}"
+    mode: "0644"
+
+- name: Node.js décompressé
+  ansible.builtin.unarchive:
+    src: "/opt/node-v{{ node_version }}-linux-x64.tar.xz"
+    dest: /opt
+    remote_src: true
+    creates: "/opt/node-v{{ node_version }}-linux-x64/bin/node"
+
+- name: node dans le PATH
+  ansible.builtin.file:
+    src: "/opt/node-v{{ node_version }}-linux-x64/bin/node"
+    dest: /usr/local/bin/node
+    state: link
+
+- name: Compte système du runner
+  ansible.builtin.user:
+    name: runner
+    system: true
+    shell: /bin/bash
+    home: /var/lib/forgejo-runner
+    create_home: true
+
+- name: Le runner peut lancer rudderc en root, et rien d'autre
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/runner-rudderc
+    owner: root
+    group: root
+    mode: "0440"
+    content: "runner ALL=(root) NOPASSWD: /usr/local/bin/rudderc\n"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Binaire forgejo-runner, vérifié par son empreinte
+  ansible.builtin.get_url:
+    url: "https://code.forgejo.org/forgejo/runner/releases/download/v{{ forgejo_runner_version }}/forgejo-runner-{{ forgejo_runner_version }}-linux-amd64"
+    dest: /usr/local/bin/forgejo-runner
+    checksum: "sha256:{{ forgejo_runner_sha256 }}"
+    mode: "0755"
+
+- name: Configuration du runner (exécuteur host, étiquette poste)
+  ansible.builtin.copy:
+    dest: /var/lib/forgejo-runner/config.yml
+    owner: runner
+    group: runner
+    mode: "0640"
+    content: |
+      log:
+        level: info
+      runner:
+        file: /var/lib/forgejo-runner/.runner
+        capacity: 1
+        timeout: 30m
+        labels:
+          - "poste:host"
+      cache:
+        enabled: false
+  register: runner_config
+
+- name: Enregistrer le runner auprès de la forge
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      if [ -s /var/lib/forgejo-runner/.runner ]; then echo present; exit 0; fi
+      s=$(openssl rand -hex 20)
+      F="/usr/local/bin/forgejo --config /etc/forgejo/app.ini --work-path /var/lib/forgejo"
+      sudo -u git $F forgejo-cli actions register --name poste --secret "$s" --labels poste:host > /dev/null
+      cd /var/lib/forgejo-runner
+      sudo -u runner /usr/local/bin/forgejo-runner create-runner-file --instance http://localhost:3000 \
+        --secret "$s" --name poste --connect
+      echo cree
+    executable: /bin/bash
+  register: runner_enregistre
+  changed_when: "'cree' in runner_enregistre.stdout"
+
+- name: Unité systemd du runner
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/forgejo-runner.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Forgejo Runner du lab
+      After=forgejo.service
+      Requires=forgejo.service
+
+      [Service]
+      User=runner
+      Group=runner
+      WorkingDirectory=/var/lib/forgejo-runner
+      ExecStart=/usr/local/bin/forgejo-runner daemon --config /var/lib/forgejo-runner/config.yml
+      Restart=always
+      Environment=HOME=/var/lib/forgejo-runner PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+      [Install]
+      WantedBy=multi-user.target
+  register: runner_unite
+
+- name: Runner démarré, relancé si sa configuration a changé
+  ansible.builtin.systemd_service:
+    name: forgejo-runner
+    state: "{{ 'restarted' if (runner_config.changed or runner_unite.changed or runner_enregistre.changed) else 'started' }}"
+    enabled: true
+    daemon_reload: true
+
+# --- Compte de session ---------------------------------------------------
+- name: Git retient l'accès à la forge
+  ansible.builtin.command:
+    argv: [git, config, --global, credential.helper, store]
+  become: true
+  become_user: "{{ rudder_compte_session }}"
+  changed_when: false
+
+- name: Identifiants de la forge pour le compte de session
+  ansible.builtin.copy:
+    dest: "/home/{{ rudder_compte_session }}/.git-credentials"
+    owner: "{{ rudder_compte_session }}"
+    group: "{{ rudder_compte_session }}"
+    mode: "0600"
+    content: "http://apprenant:{{ forge_jeton_lu.content | b64decode | trim }}@localhost:3000\n"
+  no_log: true
+
+- name: En-tête de l'API de la forge pour le compte de session (curl -H @~/.forge-entete)
+  ansible.builtin.copy:
+    dest: "/home/{{ rudder_compte_session }}/.forge-entete"
+    owner: "{{ rudder_compte_session }}"
+    group: "{{ rudder_compte_session }}"
+    mode: "0600"
+    content: "Authorization: token {{ forge_jeton_lu.content | b64decode | trim }}\n"
+  no_log: true
