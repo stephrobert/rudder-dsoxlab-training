@@ -24,7 +24,8 @@
         - entete-cours
         - rudder.pem
         - attente.json
-        - agent-web-02.pem
+        - agent-web-01.pem
+        - equipe.txt
         - essai-liste
 
 - name: Remettre les deux agents parmi les nodes acceptés

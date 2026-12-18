@@ -3,8 +3,8 @@
 A machine that registers with Rudder stays pending until someone accepts it. A
 hook is a script that Rudder starts when the inventory of a pending machine
 arrives. You will read the example shipped with Rudder and find its flaw,
-compute the fingerprint of an agent certificate in two ways, and see what a
-hook leaves in the log of the server.
+compute the fingerprint of an agent certificate in two ways, search a
+"fingerprint name" list, and see what a hook leaves in the log of the server.
 
 Related page: [Accept a Rudder machine with a hook](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/).
 Keep it open: it gives the complete hook.
@@ -108,20 +108,20 @@ jq -r '.data.nodes[].hostname' attente.json
 ```
 
 The output gives `web-01.lab` and `web-02.lab`. Extract the certificate of
-`web-02.lab`, then compute its fingerprint:
+`web-01.lab`, then compute its fingerprint:
 
 ```bash
-jq -r '.data.nodes[] | select(.hostname == "web-02.lab") | .managementTechnologyDetails.cfengineKeys[0]' attente.json > agent-web-02.pem
-openssl x509 -in agent-web-02.pem -noout -fingerprint -sha256
+jq -r '.data.nodes[] | select(.hostname == "web-01.lab") | .managementTechnologyDetails.cfengineKeys[0]' attente.json > agent-web-01.pem
+openssl x509 -in agent-web-01.pem -noout -fingerprint -sha256
 ```
 
-**Your turn:** which command do you run on `web-02.lab` to get the same
+**Your turn:** which command do you run on `web-01.lab` to get the same
 fingerprint?
 
 **Answer:** the same `openssl` command, on the certificate of the agent:
 
 ```bash
-ssh web-02.lab sudo openssl x509 -in /opt/rudder/etc/ssl/agent.cert -noout -fingerprint -sha256
+ssh web-01.lab sudo openssl x509 -in /opt/rudder/etc/ssl/agent.cert -noout -fingerprint -sha256
 ```
 
 Both lines are identical. This is the comparison the hook makes at each
@@ -152,7 +152,55 @@ echo "${LIGNE#*=}"
 
 The output is `AA:BB`.
 
-## 📜 Exercise 6: see the trace of a hook that refuses
+## 📋 Exercise 6: search a two-column list
+
+A list of expected machines often has two columns: the fingerprint, a space,
+then the name. Write a test list of two lines:
+
+```bash
+printf 'AA:11 db-01.lab\nBB:22 db-02.lab\n' > equipe.txt
+```
+
+`awk` splits each line on spaces: `$1` is the first column, `$2` the second.
+Print the first column:
+
+```bash
+awk '{print $1}' equipe.txt
+```
+
+The output gives `AA:11` then `BB:22`.
+
+**Your turn:** complete the command `awk '{print …}' equipe.txt` to print only
+the names.
+
+**Answer:** `awk '{print $2}' equipe.txt` prints `db-01.lab` then `db-02.lab`.
+
+A machine `db-09.lab` comes with the fingerprint `BB:22`. Look for this
+fingerprint in the first column only:
+
+```bash
+awk '$1 == "BB:22"' equipe.txt
+```
+
+The output is `BB:22 db-02.lab`: the fingerprint is known, but under another
+name. A hook that only looks at the first column would accept `db-09.lab`.
+
+**Your turn:** write a `grep -xF` command that looks for the whole
+"fingerprint name" line of `db-09.lab`, then read its exit code with
+`echo $?`. Do it again for `db-02.lab`.
+
+**Answer:** for `db-09.lab`, `grep` prints nothing and the code is `1`:
+
+```bash
+grep -xF 'BB:22 db-09.lab' equipe.txt
+echo $?
+```
+
+For `db-02.lab`, `grep -xF 'BB:22 db-02.lab' equipe.txt` prints
+`BB:22 db-02.lab`, and the code is `0`. With `-x`, the fingerprint and the
+name must be together on the same line.
+
+## 📜 Exercise 7: see the trace of a hook that refuses
 
 A hook that ends in `0` leaves nothing in the log of the server. A hook that
 ends in `32` writes a warning there. Set up a test hook that always refuses:
@@ -170,10 +218,10 @@ echo "essai : $RUDDER_NODE_HOSTNAME"
 exit 32
 ```
 
-Make `web-02.lab` send its inventory again, then look for the trace:
+Make `web-01.lab` send its inventory again, then look for the trace:
 
 ```bash
-ssh web-02.lab sudo rudder agent inventory
+ssh web-01.lab sudo rudder agent inventory
 sudo grep -A1 'Exit code=32' /var/log/rudder/webapp/webapp.log | tail -2
 ```
 
@@ -181,7 +229,7 @@ sudo grep -A1 'Exit code=32' /var/log/rudder/webapp/webapp.log | tail -2
 
 **Answer:** two `WARN` warnings. The first gives the code and the hook:
 `Exit code=32 for hook:` followed by the path of `05-essai`. The second copies
-the output of the hook: `-> stdout : essai : web-02.lab`. If `grep` finds
+the output of the hook: `-> stdout : essai : web-01.lab`. If `grep` finds
 nothing, wait a few seconds for the server to process the inventory, then run
 it again. Then remove the test hook:
 
@@ -195,7 +243,7 @@ In the interface, delete the account `cours-hook`. On `rudder.lab`, remove the
 files of the course:
 
 ```bash
-rm entete-cours attente.json agent-web-02.pem essai-liste
+rm entete-cours attente.json agent-web-01.pem essai-liste equipe.txt
 ```
 
 Keep `rudder.pem`: it can help in the challenge. Check that the hooks folder

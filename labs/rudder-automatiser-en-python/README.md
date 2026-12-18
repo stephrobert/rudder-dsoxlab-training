@@ -52,13 +52,11 @@ package using the following command.
     apt install python3.13-venv
 ```
 
-Debian ships the `venv` module without `pip`. Install the package, then create
-the environment again. The `venv` folder left by the failure is incomplete:
-remove it first.
+Debian ships the `venv` module without `pip`. Install the package, then run the
+same command again: it completes the `venv` folder left by the failure.
 
 ```bash
 sudo apt install -y python3-venv
-rm -r venv
 python3 -m venv venv
 venv/bin/pip install requests==2.34.2
 ```
@@ -100,10 +98,10 @@ echo ${#RUDDER_TOKEN}
 A Rudder token is 32 characters long. Another number means a character is
 missing or a space was pasted along.
 
-Fetch the server certificate, which `requests` will use to check the server:
+Copy the server certificate, which `requests` will use to check the server:
 
 ```bash
-openssl s_client -connect rudder.lab:443 -servername rudder.lab < /dev/null 2>/dev/null | openssl x509 -out rudder.pem
+scp rudder.lab:/opt/rudder/etc/ssl/server.cert rudder.pem
 ```
 
 The previous lab shows how to compare its fingerprint with the server's.
@@ -187,7 +185,8 @@ else" matters, test it separately.
 ## 🔁 Exercise 5: a group you can run again
 
 Write `groupe.py`. It reads the groups, looks for the one with the wanted name,
-then creates it, fixes it or leaves it:
+then creates it, fixes it or leaves it. Two places are left for you to
+complete, marked `…`:
 
 ```python
 """Brings the course group to the wanted state."""
@@ -225,10 +224,10 @@ def ensure(kind, wanted):
         print(kind, ": created", ident)
         return ident
     ident = found[0]["id"]
-    if contains(found[0], wanted):
+    if …:
         print(kind, ": already compliant", ident)
     else:
-        call("POST", f"/{kind}/{ident}", wanted)
+        call("…", f"/{kind}/{ident}", wanted)
         print(kind, ": fixed", ident)
     return ident
 
@@ -240,6 +239,16 @@ ensure("groups", {
         {"objectType": "node", "attribute": "nodeHostname", "comparator": "eq", "value": "web-01.lab"}]},
 })
 ```
+
+**Your turn:** which condition says that the object found is already
+compliant? And which HTTP method changes an existing object, without changing
+its id?
+
+**Answer:** the condition is `contains(found[0], wanted)`, the function of
+exercise 4. The method is `POST` on the id of the object: `PUT` on `/groups`
+would create a second one. The two completed lines are therefore
+`if contains(found[0], wanted):` and
+`call("POST", f"/{kind}/{ident}", wanted)`.
 
 Run it twice:
 
@@ -261,8 +270,10 @@ the writes the API received:
 sudo grep -c 'POST /rudder/api' /var/log/rudder/apache2/access.log
 ```
 
-The log belongs to `root:adm`, mode `0640`: without `sudo`, reading is denied.
-Note the number.
+The log belongs to `root`. Before its first rotation, its mode is `0644`
+(`root:root`). After it, its mode becomes `0640` (`root:adm`) and reading
+without `sudo` is denied. With `sudo`, the command works in both cases. Note
+the number.
 
 Now simulate a gap. In `groupe.py`, replace `"dynamic": True` with
 `"dynamic": False`, and run the script twice.
@@ -298,8 +309,22 @@ HEADERS = {"X-API-Token": os.environ["RUDDER_TOKEN"]}
 r = requests.get(f"{API}/nodes/compliance", params={"level": 2}, headers=HEADERS, verify="rudder.pem", timeout=10)
 r.raise_for_status()
 for n in r.json()["data"]["nodes"]:
+    print(n["name"], …)
+```
+
+**Your turn:** complete the `print`. After the name, it must print the
+compliance (field `compliance`), its detail (field `complianceDetails`), then
+the number of rules followed by the word `rule(s)`. The field `rules` is
+missing when no rule applies to the machine.
+
+**Answer:**
+
+```python
     print(n["name"], n["compliance"], n["complianceDetails"], len(n.get("rules", [])), "rule(s)")
 ```
+
+`n.get("rules", [])` returns an empty list when the field is missing, where
+`n["rules"]` would raise an error.
 
 Run it: `venv/bin/python etats.py`. Each machine prints `0.0 {} 0 rule(s)`.
 

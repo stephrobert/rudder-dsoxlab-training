@@ -1,9 +1,10 @@
 title: "Accepter une machine Rudder avec un hook"
 description: |
   Deux agents viennent d'être réinstallés et attendent d'être acceptés. Un seul
-  est attendu. Écrivez un hook qui accepte une machine d'après l'empreinte du
-  certificat de son agent, laisse toute autre machine en attente, et utilise un
-  compte API à lui.
+  est attendu. Écrivez un hook qui accepte une machine quand l'empreinte du
+  certificat de son agent et son nom sont sur la même ligne de la liste de
+  l'équipe, laisse toute autre machine en attente, et utilise un compte API à
+  lui.
 criteria:
   - id: attendue
     label: "La machine attendue est acceptée"
@@ -15,3 +16,7 @@ criteria:
     label: "La machine attendue, retirée, revient sans clic"
   - id: compte
     label: "Le hook utilise un compte API à lui"
+  - id: nom-seul
+    label: "Un nom connu avec une empreinte inconnue reste en attente"
+  - id: liste
+    label: "Le hook suit la liste de l'équipe"

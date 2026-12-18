@@ -5,9 +5,9 @@ section: r2
 difficulty: intermediate
 description: |
   Two agents have just been reinstalled and wait for acceptance. Only one of
-  them is expected. Write a hook that accepts a machine from the fingerprint
-  of its agent certificate, leaves any other machine pending, and uses an API
-  account of its own.
+  them is expected. Write a hook that accepts a machine when the fingerprint
+  of its agent certificate and its name are on the same line of the team's
+  list, leaves any other machine pending, and uses an API account of its own.
 skills:
   - rudder-hooks
   - node-acceptance
@@ -27,8 +27,8 @@ runtime:
       label_en: "Rudder server (rudder.lab)"
       label_fr: "Serveur Rudder (rudder.lab)"
       roles:
-        attendue: web-01.lab
-        inconnue: web-02.lab
+        attendue: web-02.lab
+        inconnue: web-01.lab
   default: serveur
 
 validation:
@@ -68,5 +68,17 @@ criteria:
     lessons:
       - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
       - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/api-rest/
+  - id: nom-seul
+    label: "A known name with an unknown fingerprint stays pending"
+    tests:
+      - test_un_nom_connu_ne_suffit_pas
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
+  - id: liste
+    label: "The hook follows the list of the team"
+    tests:
+      - test_le_hook_suit_la_liste_de_l_equipe
+    lessons:
+      - https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/
 
 feedback: full

@@ -19,8 +19,9 @@ read a directive if you need to.
 If you follow this lab in the training space (TUI), the session is already
 open on `web-01.lab`. Otherwise, start the lab:
 `dsoxlab run rudder-automatiser-en-python`. The name `rudder.lab` resolves
-there, and the server presents a certificate for that name. `python3-venv` is
-not installed.
+there, and the server presents a certificate for that name. If you followed the
+course, `python3-venv` is installed. Otherwise, install it as in exercise 1 of
+the course.
 
 ## What you must get
 
@@ -41,13 +42,15 @@ certificate in `rudder.pem`. Both scripts run from this folder, with
    without changing the id of the directive.
 4. If someone deletes the rule, `cache.py` creates it again and keeps the
    existing group and directive.
-5. With a wrong token, `cache.py` stops with a return code other than 0, and
+5. If someone adds another directive to the rule, `cache.py` removes it: the
+   rule holds this directive, and nothing else. The rule keeps its id.
+6. With a wrong token, `cache.py` stops with a return code other than 0, and
    creates nothing.
-6. After a run, `/etc/cache.conf` is on `web-02.lab`, and not on `web-01.lab`.
-7. `rapport.py` prints one line per machine, with its name and its state:
+7. After a run, `/etc/cache.conf` is on `web-02.lab`, and not on `web-01.lab`.
+8. `rapport.py` prints one line per machine, with its name and its state:
    `up to date`, `nothing to report`, `policy not applied yet` or `in error`.
    It also names the rules that apply to each machine.
-8. No token is written in the scripts, or in the shell history.
+9. No token is written in the scripts, or in the shell history.
 
 ## Landmarks
 
@@ -77,7 +80,8 @@ cat /etc/cache.conf
 ```
 
 The tests create their own API account, run your two scripts, change the
-directive, delete the rule, try a wrong token, then run each agent. Leave the
+directive, add a directive to the rule, delete the rule, try a wrong token,
+then run each agent. Leave the
 workstation session (`exit`) before the check: the shell writes its history
 only on exit.
 

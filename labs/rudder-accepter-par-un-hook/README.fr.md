@@ -4,7 +4,8 @@ Une machine qui s'enregistre auprès de Rudder reste en attente jusqu'à ce que
 quelqu'un l'accepte. Un hook est un script que Rudder lance quand l'inventaire
 d'une machine en attente arrive. Vous allez lire l'exemple livré avec Rudder et
 y trouver la faille, calculer l'empreinte du certificat d'un agent de deux
-façons, et voir ce qu'un hook laisse dans le journal du serveur.
+façons, chercher dans une liste « empreinte nom », et voir ce qu'un hook laisse
+dans le journal du serveur.
 
 Page associée : [Accepter une machine Rudder avec un hook](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/accepter-par-un-hook/).
 Gardez-la ouverte : elle donne le hook complet.
@@ -107,20 +108,20 @@ jq -r '.data.nodes[].hostname' attente.json
 ```
 
 La sortie donne `web-01.lab` et `web-02.lab`. Extrayez le certificat de
-`web-02.lab`, puis calculez son empreinte :
+`web-01.lab`, puis calculez son empreinte :
 
 ```bash
-jq -r '.data.nodes[] | select(.hostname == "web-02.lab") | .managementTechnologyDetails.cfengineKeys[0]' attente.json > agent-web-02.pem
-openssl x509 -in agent-web-02.pem -noout -fingerprint -sha256
+jq -r '.data.nodes[] | select(.hostname == "web-01.lab") | .managementTechnologyDetails.cfengineKeys[0]' attente.json > agent-web-01.pem
+openssl x509 -in agent-web-01.pem -noout -fingerprint -sha256
 ```
 
-**À vous :** quelle commande lance-t-on sur `web-02.lab` pour obtenir la même
+**À vous :** quelle commande lance-t-on sur `web-01.lab` pour obtenir la même
 empreinte ?
 
 **Réponse :** la même commande `openssl`, sur le certificat de l'agent :
 
 ```bash
-ssh web-02.lab sudo openssl x509 -in /opt/rudder/etc/ssl/agent.cert -noout -fingerprint -sha256
+ssh web-01.lab sudo openssl x509 -in /opt/rudder/etc/ssl/agent.cert -noout -fingerprint -sha256
 ```
 
 Les deux lignes sont identiques. C'est cette comparaison que le hook fait à
@@ -150,7 +151,56 @@ echo "${LIGNE#*=}"
 
 La sortie est `AA:BB`.
 
-## 📜 Exercice 6 : voir la trace d'un hook qui refuse
+## 📋 Exercice 6 : chercher dans une liste à deux colonnes
+
+Une liste de machines attendues porte souvent deux colonnes : l'empreinte,
+une espace, puis le nom. Écrivez une liste d'essai de deux lignes :
+
+```bash
+printf 'AA:11 db-01.lab\nBB:22 db-02.lab\n' > equipe.txt
+```
+
+`awk` découpe chaque ligne sur les espaces : `$1` est la première colonne,
+`$2` la deuxième. Affichez la première colonne :
+
+```bash
+awk '{print $1}' equipe.txt
+```
+
+La sortie donne `AA:11` puis `BB:22`.
+
+**À vous :** complétez la commande `awk '{print …}' equipe.txt` pour
+n'afficher que les noms.
+
+**Réponse :** `awk '{print $2}' equipe.txt` affiche `db-01.lab` puis
+`db-02.lab`.
+
+Une machine `db-09.lab` se présente avec l'empreinte `BB:22`. Cherchez cette
+empreinte dans la première colonne seulement :
+
+```bash
+awk '$1 == "BB:22"' equipe.txt
+```
+
+La sortie est `BB:22 db-02.lab` : l'empreinte est connue, mais sous un autre
+nom. Un hook qui ne regarde que la première colonne accepterait `db-09.lab`.
+
+**À vous :** écrivez une commande `grep -xF` qui cherche la ligne entière
+« empreinte nom » de `db-09.lab`, puis lisez son code de sortie avec
+`echo $?`. Refaites-la pour `db-02.lab`.
+
+**Réponse :** pour `db-09.lab`, `grep` n'affiche rien et le code vaut `1` :
+
+```bash
+grep -xF 'BB:22 db-09.lab' equipe.txt
+echo $?
+```
+
+Pour `db-02.lab`, `grep -xF 'BB:22 db-02.lab' equipe.txt` affiche
+`BB:22 db-02.lab`, et le code vaut `0`. Avec `-x`, l'empreinte et le nom
+doivent être ensemble sur la même ligne.
+
+## 📜 Exercice 7 : voir la trace d'un hook qui refuse
 
 Un hook qui finit en `0` ne laisse rien dans le journal du serveur. Un hook qui
 finit en `32` y écrit un avertissement. Posez un hook d'essai qui refuse
@@ -169,10 +219,10 @@ echo "essai : $RUDDER_NODE_HOSTNAME"
 exit 32
 ```
 
-Faites renvoyer son inventaire à `web-02.lab`, puis cherchez la trace :
+Faites renvoyer son inventaire à `web-01.lab`, puis cherchez la trace :
 
 ```bash
-ssh web-02.lab sudo rudder agent inventory
+ssh web-01.lab sudo rudder agent inventory
 sudo grep -A1 'Exit code=32' /var/log/rudder/webapp/webapp.log | tail -2
 ```
 
@@ -180,7 +230,7 @@ sudo grep -A1 'Exit code=32' /var/log/rudder/webapp/webapp.log | tail -2
 
 **Réponse :** deux avertissements `WARN`. Le premier donne le code et le hook :
 `Exit code=32 for hook:` suivi du chemin de `05-essai`. Le second recopie la
-sortie du hook : `-> stdout : essai : web-02.lab`. Si `grep` ne trouve rien,
+sortie du hook : `-> stdout : essai : web-01.lab`. Si `grep` ne trouve rien,
 attendez quelques secondes que le serveur traite l'inventaire, puis
 relancez-le. Retirez ensuite le hook d'essai :
 
@@ -194,7 +244,7 @@ Dans l'interface, supprimez le compte `cours-hook`. Sur `rudder.lab`, retirez
 les fichiers du cours :
 
 ```bash
-rm entete-cours attente.json agent-web-02.pem essai-liste
+rm entete-cours attente.json agent-web-01.pem essai-liste equipe.txt
 ```
 
 Gardez `rudder.pem` : il peut servir au challenge. Vérifiez que le dossier des hooks

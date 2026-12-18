@@ -414,3 +414,43 @@ def test_aucun_jeton_dans_les_scripts_ni_l_historique(host, jeton):
         fr=f"Un jeton est écrit dans {', '.join(traces)}. Révoquez-le, puis lisez le nouveau avec "
         "`read -rs RUDDER_TOKEN` : le script le prend dans l'environnement.",
     )
+
+
+# ----------------------------------------------------------------------
+# 9. Une directive ajoutée à la règle est retirée ; la règle garde son id.
+# ----------------------------------------------------------------------
+EN_TROP = "Directive en trop du test"
+
+
+def test_une_directive_en_trop_est_retiree_de_la_regle(host, serveur, jeton):
+    _executer(host, jeton)
+    directive = _un_seul(serveur, "directives", DIRECTIVE, "directive", "e directive")
+    regle = _un_seul(serveur, "rules", REGLE, "rule", "e règle")
+    for ancienne in _par_nom(serveur, "directives", EN_TROP):
+        _api(serveur, f"/directives/{ancienne['id']}", "DELETE")
+    # Désactivée : un run d'agent pendant le test ne pose rien.
+    en_trop = _api(serveur, "/directives", "PUT", {
+        "id": str(uuid.uuid4()), "displayName": EN_TROP, "enabled": False,
+        "techniqueName": directive["techniqueName"],
+        "techniqueVersion": directive["techniqueVersion"],
+        "parameters": directive["parameters"],
+    })["directives"][0]["id"]
+    try:
+        _api(serveur, f"/rules/{regle['id']}", "POST", {"directives": [directive["id"], en_trop]})
+        sortie = _executer(host, jeton)
+        apres = _par_nom(serveur, "rules", REGLE)
+    finally:
+        _api(serveur, f"/directives/{en_trop}", "DELETE")
+    assert len(apres) == 1 and apres[0]["id"] == regle["id"], message(
+        en=f"The rule {REGLE!r} has a new id, or several rules carry its name: fix it with a POST "
+        "on its id, do not create it again.",
+        fr=f"La règle {REGLE!r} a un nouvel identifiant, ou plusieurs règles portent son nom : "
+        "corrigez-la par un POST sur son identifiant, ne la recréez pas.",
+    )
+    assert apres[0].get("directives") == [directive["id"]], message(
+        en=f"The test added the directive {EN_TROP!r} to the rule {REGLE!r}; after cache.py the "
+        f"rule still holds it. The rule must hold {DIRECTIVE!r}, and nothing else. Output:\n{sortie}",
+        fr=f"Le test a ajouté la directive {EN_TROP!r} à la règle {REGLE!r} ; après cache.py, la "
+        f"règle la contient encore. La règle doit contenir {DIRECTIVE!r}, et rien d'autre. "
+        f"Sortie :\n{sortie}",
+    )

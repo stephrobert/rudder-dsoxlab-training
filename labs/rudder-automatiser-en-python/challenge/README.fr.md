@@ -19,7 +19,9 @@ lire une directive si vous en avez besoin.
 Si vous suivez ce lab dans l'espace de formation (TUI), la session est déjà
 ouverte sur `web-01.lab`. Sinon, lancez le lab :
 `dsoxlab run rudder-automatiser-en-python`. Le nom `rudder.lab` s'y résout, et
-le serveur présente un certificat à ce nom. `python3-venv` n'est pas installé.
+le serveur présente un certificat à ce nom. Si vous avez suivi le cours,
+`python3-venv` est installé. Sinon, installez-le comme dans l'exercice 1 du
+cours.
 
 ## Ce que vous devez obtenir
 
@@ -40,13 +42,16 @@ par `venv/bin/python`, avec le jeton dans la variable `RUDDER_TOKEN`.
    changer l'identifiant de la directive.
 4. Si quelqu'un supprime la règle, `cache.py` la recrée et garde le groupe et la
    directive existants.
-5. Avec un faux jeton, `cache.py` s'arrête avec un code de retour différent de
+5. Si quelqu'un ajoute une autre directive à la règle, `cache.py` la retire :
+   la règle contient cette directive, et rien d'autre. La règle garde son
+   identifiant.
+6. Avec un faux jeton, `cache.py` s'arrête avec un code de retour différent de
    0, et ne crée rien.
-6. Après un run, `/etc/cache.conf` est sur `web-02.lab`, et pas sur `web-01.lab`.
-7. `rapport.py` affiche une ligne par machine, avec son nom et son état :
+7. Après un run, `/etc/cache.conf` est sur `web-02.lab`, et pas sur `web-01.lab`.
+8. `rapport.py` affiche une ligne par machine, avec son nom et son état :
    `à jour`, `rien à rapporter`, `politique pas encore jouée` ou `en erreur`.
    Il nomme aussi les règles qui touchent chaque machine.
-8. Aucun jeton n'est écrit dans les scripts, ni dans l'historique du shell.
+9. Aucun jeton n'est écrit dans les scripts, ni dans l'historique du shell.
 
 ## Les repères
 
@@ -77,8 +82,8 @@ cat /etc/cache.conf
 ```
 
 Les tests créent leur propre compte API, lancent vos deux scripts, changent la
-directive, suppriment la règle, essaient un faux jeton, puis lancent un run sur
-chaque agent. Quittez la session du poste (`exit`) avant la correction : le
+directive, ajoutent une directive à la règle, suppriment la règle, essaient un
+faux jeton, puis lancent un run sur chaque agent. Quittez la session du poste (`exit`) avant la correction : le
 shell n'écrit son historique qu'à la sortie.
 
 ```bash

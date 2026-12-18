@@ -52,13 +52,11 @@ package using the following command.
     apt install python3.13-venv
 ```
 
-Debian livre le module `venv` sans `pip`. Installez le paquet, puis recréez
-l'environnement. Le dossier `venv` laissé par l'échec est incomplet : retirez-le
-d'abord.
+Debian livre le module `venv` sans `pip`. Installez le paquet, puis relancez
+la même commande : elle complète le dossier `venv` laissé par l'échec.
 
 ```bash
 sudo apt install -y python3-venv
-rm -r venv
 python3 -m venv venv
 venv/bin/pip install requests==2.34.2
 ```
@@ -100,10 +98,10 @@ echo ${#RUDDER_TOKEN}
 Un jeton Rudder fait 32 caractères. Un autre nombre veut dire qu'un caractère
 manque ou qu'un espace s'est collé avec.
 
-Récupérez le certificat du serveur, que `requests` utilisera pour le vérifier :
+Copiez le certificat du serveur, que `requests` utilisera pour le vérifier :
 
 ```bash
-openssl s_client -connect rudder.lab:443 -servername rudder.lab < /dev/null 2>/dev/null | openssl x509 -out rudder.pem
+scp rudder.lab:/opt/rudder/etc/ssl/server.cert rudder.pem
 ```
 
 Le lab précédent montre comment comparer son empreinte avec celle du serveur.
@@ -188,7 +186,8 @@ le « rien d'autre » compte, il faut le tester à part.
 ## 🔁 Exercice 5 : un groupe qu'on peut relancer
 
 Écrivez `groupe.py`. Il lit les groupes, cherche celui qui porte le nom voulu,
-puis le crée, le corrige ou le laisse :
+puis le crée, le corrige ou le laisse. Deux endroits sont à compléter, marqués
+`…` :
 
 ```python
 """Amène le groupe du cours à l'état voulu."""
@@ -226,10 +225,10 @@ def assure(sorte, voulu):
         print(sorte, ": créé", identifiant)
         return identifiant
     identifiant = trouves[0]["id"]
-    if contient(trouves[0], voulu):
+    if …:
         print(sorte, ": déjà conforme", identifiant)
     else:
-        appel("POST", f"/{sorte}/{identifiant}", voulu)
+        appel("…", f"/{sorte}/{identifiant}", voulu)
         print(sorte, ": corrigé", identifiant)
     return identifiant
 
@@ -241,6 +240,15 @@ assure("groups", {
         {"objectType": "node", "attribute": "nodeHostname", "comparator": "eq", "value": "web-01.lab"}]},
 })
 ```
+
+**À vous :** quelle condition dit que l'objet trouvé est déjà conforme ? Et
+quelle méthode HTTP modifie un objet existant, sans changer son identifiant ?
+
+**Réponse :** la condition est `contient(trouves[0], voulu)`, la fonction de
+l'exercice 4. La méthode est `POST` sur l'identifiant de l'objet : `PUT` sur
+`/groups` en créerait un second. Les deux lignes complétées sont donc
+`if contient(trouves[0], voulu):` et
+`appel("POST", f"/{sorte}/{identifiant}", voulu)`.
 
 Lancez-le deux fois :
 
@@ -262,8 +270,10 @@ et comptez les écritures reçues par l'API :
 sudo grep -c 'POST /rudder/api' /var/log/rudder/apache2/access.log
 ```
 
-Le journal appartient à `root:adm`, en `0640` : sans `sudo`, la lecture est
-refusée. Notez le nombre.
+Le journal appartient à `root`. Avant sa première rotation, il est en `0644`
+(`root:root`). Après, il passe en `0640` (`root:adm`) et la lecture sans `sudo`
+est refusée. Avec `sudo`, la commande marche dans les deux cas. Notez le
+nombre.
 
 Simulez maintenant un écart. Dans `groupe.py`, remplacez `"dynamic": True` par
 `"dynamic": False`, et lancez le script deux fois.
@@ -299,8 +309,22 @@ ENTETES = {"X-API-Token": os.environ["RUDDER_TOKEN"]}
 r = requests.get(f"{API}/nodes/compliance", params={"level": 2}, headers=ENTETES, verify="rudder.pem", timeout=10)
 r.raise_for_status()
 for n in r.json()["data"]["nodes"]:
+    print(n["name"], …)
+```
+
+**À vous :** complétez le `print`. Après le nom, il doit afficher la
+conformité (champ `compliance`), son détail (champ `complianceDetails`), puis
+le nombre de règles suivi du mot `règle(s)`. Le champ `rules` est absent quand
+aucune règle ne touche la machine.
+
+**Réponse :**
+
+```python
     print(n["name"], n["compliance"], n["complianceDetails"], len(n.get("rules", [])), "règle(s)")
 ```
+
+`n.get("rules", [])` rend une liste vide quand le champ manque, là où
+`n["rules"]` lèverait une erreur.
 
 Lancez-le : `venv/bin/python etats.py`. Chaque machine affiche `0.0 {} 0 règle(s)`.
 
