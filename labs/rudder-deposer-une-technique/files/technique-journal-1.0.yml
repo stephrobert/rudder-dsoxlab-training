@@ -3,11 +3,9 @@ name: Taille du journal
 version: "1.0"
 params:
   - name: taille_max
-    id: 86846ed2-3014-49e1-82d3-1fd40725d381
     description: Taille maximale du journal, par exemple 50M
 items:
   - name: Le journal ne dépasse pas sa taille
-    id: f6171d94-33f7-473a-8371-ba39b98c115f
     method: file_content
     params:
       path: /etc/systemd/journald.conf.d/taille.conf
@@ -16,7 +14,6 @@ items:
         SystemMaxUse=${taille_max}
       enforce: "true"
   - name: journald relit sa configuration
-    id: 11043bc9-265e-44b1-86e5-9359a482984f
     method: service_restart
     condition: file_lines_present__etc_systemd_journald_conf_d_taille_conf_repaired
     params:
