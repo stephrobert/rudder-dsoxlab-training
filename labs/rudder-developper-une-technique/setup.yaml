@@ -436,15 +436,18 @@
   hosts: lab_cible
   become: true
   tasks:
+    # Le serveur génère la politique de web-01 après la création de la règle :
+    # jusqu'à deux minutes. La sortie de l'agent va sur stderr, pour qu'un échec
+    # la montre ; stdout ne porte que la ligne de memcached.
     - name: Mettre à jour les politiques et lancer un run, jusqu'à memcached -m 64
       ansible.builtin.shell: |
-        rudder agent update > /dev/null || true
-        rudder agent run > /dev/null || true
+        rudder agent update >&2 || true
+        rudder agent run >&2 || true
         ps -o args= -C memcached
       args:
         executable: /bin/bash
       register: rudder_web01
       until: "' -m 64 ' in rudder_web01.stdout"
-      retries: 8
+      retries: 24
       delay: 5
       changed_when: true
