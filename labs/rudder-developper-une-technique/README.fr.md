@@ -120,18 +120,28 @@ nano .forgejo/workflows/journal.yml
 ```yaml
 on: [push]
 
+permissions: {}
+
 jobs:
   verifier:
     runs-on: poste
+    permissions:
+      contents: read
     steps:
       - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: rudderc check -l /opt/rudder-lib/tree
 
   tester:
     needs: verifier
     runs-on: poste
+    permissions:
+      contents: read
     steps:
       - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Tester sur le poste
         run: |
           cp -r /opt/rudder-lib/tree "$RUNNER_TEMP/lib"
@@ -143,6 +153,16 @@ jobs:
 avec les valeurs du test. Il lui faut `sudo`, et une copie de la bibliothèque
 où il peut écrire. Le compte du runner n'a le droit de lancer que
 `/usr/local/bin/rudderc` en `sudo`, et rien d'autre.
+
+La forge donne à chaque job un jeton d'accès au dépôt. Deux réglages en
+limitent l'usage. `persist-credentials: false` empêche le checkout de laisser
+ce jeton dans la configuration git du dépôt cloné : les étapes suivantes ne
+peuvent pas s'en servir pour pousser. `permissions: {}` retire tout droit au
+niveau du workflow, et chaque job ne redemande que `contents: read`, la
+lecture du dépôt. Une limite à connaître : Forgejo 17 accepte la clé
+`permissions:` mais ne l'applique pas encore. Le jeton d'un job garde le
+droit d'écrire, par exemple de créer une étiquette. `persist-credentials:
+false` est donc le réglage qui protège vraiment ici.
 
 Commitez et poussez :
 
@@ -318,10 +338,14 @@ Ajoutez un troisième job à la fin de `.forgejo/workflows/journal.yml` :
   deposer:
     needs: tester
     runs-on: poste
+    permissions:
+      contents: read
     env:
       API: https://rudder.lab/rudder/api/latest
     steps:
       - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Construire et déposer
         env:
           RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
