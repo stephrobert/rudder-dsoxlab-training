@@ -1,6 +1,6 @@
 {
-  "genere_le": "2026-12-19 14:39:07",
-  "dsoxlab": "dsoxlab 0.13.10",
+  "genere_le": "2026-12-19 15:31:43",
+  "dsoxlab": "dsoxlab 0.13.11",
   "rudder": "9.2.2-debian13",
   "labs": {
     "rudder-accepter-par-un-hook": {
@@ -95,7 +95,7 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "8/8",
-      "duree_s": 431.0,
+      "duree_s": 536.2,
       "pourquoi": "",
       "date": "2026-12-19"
     },
