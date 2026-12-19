@@ -23,7 +23,9 @@ SSH vers `web-01.lab` et `web-02.lab`. Votre compte a les droits `sudo`.
 
 Le compte API `depot-lab` peut écrire sur le serveur. Son jeton est rangé dans
 `~/.rudder-jeton`, sur une ligne `X-API-Token: …`, et le certificat du serveur
-dans `~/rudder.pem`. Posez l'adresse de l'API dans une variable :
+dans `~/rudder.pem`, à la racine de votre compte. La leçon range ce certificat
+dans le dossier de la technique : seul le chemin change. Posez l'adresse de
+l'API dans une variable :
 
 ```bash
 A=https://rudder.lab/rudder/api/24
@@ -178,7 +180,10 @@ Notez son nom : `technique`, sans extension. C'est le contenu de
 
 ## 🕳️ Exercice 3 : un dépôt qui dit « success »
 
-Le serveur ne connaît pas encore `journal_taille` :
+**À vous :** demandez au serveur ce qu'il connaît de `journal_taille`. C'est
+l'appel vu dans « Avant de commencer », sur `$A/techniques/journal_taille`.
+
+**Réponse :** il ne la connaît pas encore.
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton $A/techniques/journal_taille
@@ -690,7 +695,11 @@ Pour défaire un changement, on livre une version qui le défait. Commitez la
 
 ## 🧹 Nettoyage
 
-Retirez la règle, la directive et le groupe, dans cet ordre :
+**À vous :** retirez la règle, la directive et le groupe, dans cet ordre.
+C'est la méthode `DELETE`, sur l'adresse de chaque objet avec son
+identifiant. `jq .result` doit rendre `"success"` à chaque appel.
+
+**Réponse :**
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/rules/<regle> | jq .result
@@ -698,7 +707,10 @@ curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/directives/<
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/groups/<groupe> | jq .result
 ```
 
-Puis chaque version de la technique :
+**À vous :** retirez de même chaque version de la technique, puis demandez
+la liste des versions.
+
+**Réponse :**
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/techniques/journal_taille/1.0 | jq .result
@@ -714,7 +726,10 @@ La dernière commande rend `[]`. Videz la propriété des deux nodes. Écrivez
 {"properties": [{"name": "taille_journal", "value": ""}]}
 ```
 
-Puis envoyez-le sur web-01 et sur web-02 :
+**À vous :** envoyez-le sur web-01 et sur web-02, comme `web01.json` plus
+haut.
+
+**Réponse :**
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -H Content-Type:application/json -X POST $A/nodes/<web-01> --data @sans-propriete.json | jq .result
@@ -738,6 +753,9 @@ rm -rf target
 rm directive.json groupe.json regle.json tous.json web01.json web02.json valeur.json
 rm audit.json defaut.json version.json v10.json v11.json v12.json sans-propriete.json
 ```
+
+Le dépôt `~/journal_taille` garde vos commits jusqu'à la 1.2. Laissez-le : la
+préparation du lab le refait en 1.0 à chaque `dsoxlab run`.
 
 Depuis votre poste, vérifiez que le challenge n'est pas commencé :
 
