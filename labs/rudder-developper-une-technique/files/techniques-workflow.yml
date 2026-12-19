@@ -40,7 +40,7 @@ jobs:
         env:
           RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
         run: |
-          v=$(sed -n "s/^version: *['\"]\{0,1\}\([0-9.]*\)['\"]\{0,1\}/\1/p" technique.yml)
+          v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           echo "$T $v"
           rudderc build --export -l /opt/rudder-lib/tree
           python3 -m zipfile -e target/$T-$v.zip target/z

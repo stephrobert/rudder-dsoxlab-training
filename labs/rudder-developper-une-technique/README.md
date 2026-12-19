@@ -321,7 +321,7 @@ Add a third job at the end of `.forgejo/workflows/journal.yml`:
         env:
           RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
         run: |
-          v=$(sed -n "s/^version: *['\"]\{0,1\}\([0-9.]*\)['\"]\{0,1\}/\1/p" technique.yml)
+          v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           rudderc build --export -l /opt/rudder-lib/tree
           python3 -m zipfile -e target/journal_taille-$v.zip target/z
           mv target/z/archive/techniques/ncf_techniques/journal_taille/$v/technique target/z/archive/techniques/ncf_techniques/journal_taille/$v/technique.yml
@@ -483,7 +483,7 @@ and put a condition on the latter:
         env:
           RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
         run: |
-          v=$(sed -n "s/^version: *['\"]\{0,1\}\([0-9.]*\)['\"]\{0,1\}/\1/p" technique.yml)
+          v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           f="$RUNNER_TEMP/jeton"
           trap 'rm -f "$f"' EXIT
           umask 077
@@ -644,7 +644,7 @@ Deliver the fix.
 
 ```diff
          run: |
-+          v=$(sed -n "s/^version: *['\"]\{0,1\}\([0-9.]*\)['\"]\{0,1\}/\1/p" technique.yml)
++          v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
            f="$RUNNER_TEMP/jeton"
            trap 'rm -f "$f"' EXIT
            umask 077
