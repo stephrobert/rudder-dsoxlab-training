@@ -1,4 +1,4 @@
-title: "Livrer une technique par un pipeline CI"
+title: "Livrer une technique Rudder par un pipeline CI"
 description: |
   Un dépôt Git sur une forge locale porte deux techniques en version 1.0 et un
   workflow qui les vérifie, les teste et les dépose sur le serveur Rudder. Ce

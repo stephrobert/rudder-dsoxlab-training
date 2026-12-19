@@ -1,8 +1,8 @@
 title: "Vérifier et tester une technique Rudder avec rudderc"
 description: |
   Un collègue a laissé une technique qui doit faire annoncer un nom donné par
-  lighttpd. Elle ne tient pas sa promesse, et son seul test est vert. Réparez
-  la technique, puis écrivez un test qui échoue quand la technique est fausse
+  lighttpd. Il l'a rendue en disant « c'est fait, le test est vert ». Ce
+  n'est pas fait. Réparez la technique, puis écrivez un test qui échoue quand la technique est fausse
   et qui laisse la machine comme il l'a trouvée.
 criteria:
   - id: construction

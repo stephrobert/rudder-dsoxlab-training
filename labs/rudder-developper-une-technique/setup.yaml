@@ -14,7 +14,8 @@
 # - sur le poste : rudderc, la forge et son runner, ~/techniques (clone du
 #   dépôt), ~/journal_taille (le dépôt du cours, sans dépôt distant), le
 #   certificat du serveur dans ~/rudder.pem, le jeton du compte poste-lab
-#   dans ~/.rudder-jeton et l'en-tête de la forge dans ~/.forge-entete (0600).
+#   dans ~/.rudder-jeton (en-tête) et ~/.rudder-poste (nu), et l'en-tête de
+#   la forge dans ~/.forge-entete (0600).
 #   Les jetons du contrôle sont dans /root/.lab-controle (0600).
 - name: Préparer le serveur Rudder
   hosts: lab_serveur
@@ -164,6 +165,7 @@
         - "{{ maison }}/rudder.pem"
         - "{{ maison }}/.rudder-jeton"
         - "{{ maison }}/.rudder-lecture"
+        - "{{ maison }}/.rudder-poste"
         - /root/.lab-controle
 
     - name: Retirer les dépôts du lab de la forge
@@ -191,6 +193,16 @@
         group: "{{ compte }}"
         mode: "0600"
         content: "X-API-Token: {{ (hostvars[serveur]['rudder_comptes']['results'] | selectattr('item.nom', 'equalto', 'poste-lab') | first).stdout_lines | last | trim }}\n"
+      no_log: true
+
+    # Le jeton nu remplit un secret de la forge en une commande, sans `cut`.
+    - name: Ranger le jeton nu du compte poste-lab, que le cours emploie
+      ansible.builtin.copy:
+        dest: "{{ maison }}/.rudder-poste"
+        owner: "{{ compte }}"
+        group: "{{ compte }}"
+        mode: "0600"
+        content: "{{ (hostvars[serveur]['rudder_comptes']['results'] | selectattr('item.nom', 'equalto', 'poste-lab') | first).stdout_lines | last | trim }}\n"
       no_log: true
 
     - name: Ranger le jeton du compte lecture-lab, que le cours emploie
@@ -323,6 +335,22 @@
           delay: 5
           no_log: true
       rescue:
+        # Le dépôt de la forge, et avec lui les journaux de ses jobs, disparaît
+        # au nettoyage : la fin des journaux en échec se lit ici ou jamais.
+        - name: Lire la fin des journaux des jobs en échec
+          ansible.builtin.shell:
+            cmd: |
+              for f in $(find /var/lib/forgejo/data/actions_log/apprenant/techniques -name '*.log.zst' | sort); do
+                if zstdcat "$f" | grep -q 'Failure'; then
+                  echo "== $f"
+                  zstdcat "$f" | tail -n 20 | cut -c1-200
+                fi
+              done
+            executable: /bin/bash
+          register: rudder_jobs_en_echec
+          changed_when: false
+          failed_when: false
+
         - name: Dire l'état des runs de la forge
           ansible.builtin.fail:
             msg: >-
@@ -334,6 +362,8 @@
                    rudder_runs.json.workflow_runs | default([]) | map(attribute='status'),
                    rudder_runs.json.workflow_runs | default([]) | map(attribute='commit_sha'))
                  | list }}
+              Fin des journaux des jobs en échec :
+              {{ rudder_jobs_en_echec.stdout | default('aucun') }}
 
     - name: Retirer le réglage de journald que le test du cours écrit sur le poste
       ansible.builtin.file:

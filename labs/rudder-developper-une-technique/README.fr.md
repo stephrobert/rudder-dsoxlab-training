@@ -24,11 +24,11 @@ forge Forgejo qui répond sur `http://localhost:3000`. Un runner de la forge
 tourne sur cette même machine, sous l'étiquette `poste` : c'est lui qui
 exécute les jobs. Votre compte a les droits `sudo`.
 
-Trois fichiers vous servent de clés :
+Quatre fichiers vous servent de clés :
 
 - `~/.forge-entete` porte l'en-tête de votre jeton sur la forge ;
 - `~/.rudder-jeton` porte celui du compte API `poste-lab`, qui peut écrire
-  sur le serveur Rudder ;
+  sur le serveur Rudder, et `~/.rudder-poste` le même jeton, nu ;
 - `~/.rudder-lecture` porte le jeton nu du compte `lecture-lab`, qui ne peut
   que lire.
 
@@ -285,12 +285,12 @@ Pour déposer, le pipeline a besoin d'un jeton. Il ne doit jamais apparaître
 dans le dépôt : la forge le garde dans un **secret**, que le workflow lit par
 `${{ secrets.NOM }}` et que les journaux masquent.
 
-`~/.rudder-jeton` contient la ligne `X-API-Token: <jeton>`. `cut` en garde le
-deuxième mot, `jq -R` en fait le corps JSON `{"data": "<jeton>"}`, et
-`--data @-` envoie ce que reçoit `curl` sur son entrée :
+`~/.rudder-poste` contient le jeton nu. `jq -R` en fait le corps JSON
+`{"data": "<jeton>"}`, et `--data @-` envoie ce que reçoit `curl` sur
+son entrée :
 
 ```bash
-cut -d' ' -f2 ~/.rudder-jeton | jq -Rc '{data: .}' | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
 ```
 
 ```text
@@ -313,7 +313,6 @@ Ajoutez un troisième job à la fin de `.forgejo/workflows/journal.yml` :
 ```yaml
   deposer:
     needs: tester
-    if: github.ref == 'refs/heads/livraison'
     runs-on: poste
     env:
       API: https://rudder.lab/rudder/api/latest
@@ -348,8 +347,17 @@ Ajoutez un troisième job à la fin de `.forgejo/workflows/journal.yml` :
 Vous reconnaissez la construction et l'archive refaite du lab précédent. Le
 jeton passe par un fichier de `$RUNNER_TEMP`, lisible par le seul runner et
 effacé à la sortie (`trap`), plutôt que par la ligne de commande, que
-d'autres comptes peuvent lire. La condition `if` réserve le job à la branche
-`livraison`.
+d'autres comptes peuvent lire.
+
+**À vous :** tel quel, ce job dépose depuis n'importe quelle branche.
+Réservez-le à la branche `livraison` par une condition `if:` au niveau du
+job. Sur un push, `github.ref` vaut `refs/heads/<branche>`.
+
+**Réponse :** une ligne sous `needs: tester` :
+
+```yaml
+    if: github.ref == 'refs/heads/livraison'
+```
 
 Commitez et poussez sur `main` :
 
@@ -670,7 +678,7 @@ Remettez le jeton qui peut écrire, puis relancez la livraison par un commit
 vide :
 
 ```bash
-cut -d' ' -f2 ~/.rudder-jeton | jq -Rc '{data: .}' | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
 git commit --allow-empty -m 'Relancer la livraison'
 git push
 ```

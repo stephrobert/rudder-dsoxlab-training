@@ -284,9 +284,9 @@ The score is 0.
 
 ## 🎯 The challenge
 
-A colleague left a technique that should make lighttpd announce a name. It
-does not keep its promise, and its test is green. The brief details what is
-expected:
+A colleague left a technique that should make lighttpd announce a name. They
+handed it over saying "it's done, the test is green". It is not done. The
+brief details what is expected:
 
 ```bash
 dsoxlab challenge rudder-verifier-et-tester-une-technique
