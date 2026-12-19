@@ -4,7 +4,7 @@ Une technique déposée à la main dépend de la personne qui la dépose : elle
 peut oublier un test, réécrire une version déjà en service, ou croire qu'un
 dépôt a réussi. Dans ce cours, vous confiez ce travail à un pipeline de la
 forge : il vérifie la technique, la teste, et ne la dépose que depuis une
-branche de livraison, sans jamais réécrire une version que le serveur sert
+branche de publication, sans jamais réécrire une version que le serveur sert
 déjà.
 
 Page associée : [Livrer une technique Rudder par un pipeline CI](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/).
@@ -176,14 +176,18 @@ forge $F/repos/apprenant/journal/actions/runs/121/jobs | jq -c '.[] | {id, name,
 {"id":675,"name":"tester","status":"success"}
 ```
 
-Le journal d'un job se lit avec son `id`. Il commence par une centaine de
-lignes produites par le checkout du dépôt. Ce que vos étapes ont écrit se
-trouve entre la ligne `remove-matcher` et la ligne `Run Post`. `sed` n'en
-garde que ce passage, et `cut` retire l'horodatage du début de ligne :
+Le journal d'un job se lit avec son `id`. L'option `-o` de `curl` l'écrit
+dans un fichier, que `less` affiche :
 
 ```bash
-forge $F/repos/apprenant/journal/actions/jobs/675/logs | sed -n '/remove-matcher/,/Run Post/p' | cut -c30-
+forge $F/repos/apprenant/journal/actions/jobs/675/logs -o /tmp/tester.log
+less /tmp/tester.log
 ```
+
+Le journal commence par une centaine de lignes produites par le checkout du
+dépôt. Ce que vos étapes ont écrit se trouve entre la ligne `remove-matcher`
+et la ligne `Run Post` : dans `less`, tapez `/remove-matcher` pour y sauter.
+Voici ce passage, sans l'horodatage du début de ligne :
 
 ```text
 ::remove-matcher owner=checkout-git::
@@ -279,7 +283,7 @@ git push
 Un test se juge sur une technique fausse : s'il passe encore, il ne protège
 de rien.
 
-## 🔑 Exercice 4 : un secret, et un dépôt depuis livraison
+## 🔑 Exercice 4 : un secret, et un dépôt depuis publication
 
 Pour déposer, le pipeline a besoin d'un jeton. Il ne doit jamais apparaître
 dans le dépôt : la forge le garde dans un **secret**, que le workflow lit par
@@ -290,7 +294,7 @@ dans le dépôt : la forge le garde dans un **secret**, que le workflow lit par
 son entrée :
 
 ```bash
-jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/JETON_RUDDER --data @- -w '%{http_code}\n'
 ```
 
 ```text
@@ -305,7 +309,7 @@ forge $F/repos/apprenant/journal/actions/secrets | jq -c '[.[].name]'
 ```
 
 ```text
-["RUDDER_DEPOT"]
+["JETON_RUDDER"]
 ```
 
 Ajoutez un troisième job à la fin de `.forgejo/workflows/journal.yml` :
@@ -320,7 +324,7 @@ Ajoutez un troisième job à la fin de `.forgejo/workflows/journal.yml` :
       - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Construire et déposer
         env:
-          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+          RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
         run: |
           v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           rudderc build --export -l /opt/rudder-lib/tree
@@ -335,7 +339,7 @@ Ajoutez un troisième job à la fin de `.forgejo/workflows/journal.yml` :
           echo
       - name: Relire
         env:
-          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+          RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
         run: |
           f="$RUNNER_TEMP/jeton"
           trap 'rm -f "$f"' EXIT
@@ -350,19 +354,19 @@ effacé à la sortie (`trap`), plutôt que par la ligne de commande, que
 d'autres comptes peuvent lire.
 
 **À vous :** tel quel, ce job dépose depuis n'importe quelle branche.
-Réservez-le à la branche `livraison` par une condition `if:` au niveau du
+Réservez-le à la branche `publication` par une condition `if:` au niveau du
 job. Sur un push, `github.ref` vaut `refs/heads/<branche>`.
 
 **Réponse :** une ligne sous `needs: tester` :
 
 ```yaml
-    if: github.ref == 'refs/heads/livraison'
+    if: github.ref == 'refs/heads/publication'
 ```
 
 Commitez et poussez sur `main` :
 
 ```bash
-git commit -am 'Pipeline : déposer depuis livraison'
+git commit -am 'Pipeline : déposer depuis publication'
 git push
 ```
 
@@ -386,17 +390,17 @@ api $A/techniques/journal_taille | jq -c '[.data.techniques[].version]'
 []
 ```
 
-Créez la branche `livraison` et poussez-la :
+Créez la branche `publication` et poussez-la :
 
 ```bash
-git switch -c livraison
-git push -u origin livraison
+git switch -c publication
+git push -u origin publication
 ```
 
-Un nouveau run part, sur `livraison` cette fois :
+Un nouveau run part, sur `publication` cette fois :
 
 ```text
-{"id":124,"index_in_repo":4,"prettyref":"livraison","status":"success"}
+{"id":124,"index_in_repo":4,"prettyref":"publication","status":"success"}
 {"id":123,"index_in_repo":3,"prettyref":"main","status":"success"}
 ...
 ```
@@ -426,8 +430,8 @@ api $A/techniques/journal_taille | jq -c '[.data.techniques[].version]'
 ["1.0"]
 ```
 
-`main` reçoit le travail, `livraison` ce qui part en production. Livrer,
-c'est avancer `livraison` jusqu'à un commit de `main` déjà vert.
+`main` reçoit le travail, `publication` ce qui part en production. Livrer,
+c'est avancer `publication` jusqu'à un commit de `main` déjà vert.
 
 ## 🔢 Exercice 5 : le même numéro, un autre contenu
 
@@ -441,16 +445,16 @@ git commit -am 'Nouveau nom, même version'
 git push
 ```
 
-Livrez : avancez `livraison` sur `main`, puis poussez.
+Livrez : avancez `publication` sur `main`, puis poussez.
 
 ```bash
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
 
-`--ff-only` refuse la fusion si `livraison` a des commits que `main` n'a pas :
-la branche de livraison ne fait qu'avancer.
+`--ff-only` refuse la fusion si `publication` a des commits que `main` n'a pas :
+la branche de publication ne fait qu'avancer.
 
 **À vous :** la version 1.0 est déjà sur le serveur. Prédisez ce que le
 serveur sert sous ce numéro une fois le run fini.
@@ -476,13 +480,13 @@ Le job doit comparer avant de déposer. Le serveur rend une version entière
 par `GET /archives/export?techniques=journal_taille/1.0`. Une archive vide
 veut dire que la version est absente. Sinon, le job construit les deux côtés
 et les compare. Sur `main`, ajoutez cette étape juste avant « Construire et
-déposer », et posez une condition sur celle-ci :
+déposer ». Une ligne reste à écrire :
 
 ```yaml
       - name: Comparer avec le serveur
         id: comparer
         env:
-          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+          RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
         run: |
           v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           f="$RUNNER_TEMP/jeton"
@@ -498,17 +502,36 @@ déposer », et posez une condition sur celle-ci :
           python3 -m zipfile -e "$RUNNER_TEMP/serveur.zip" "$RUNNER_TEMP/s"
           rudderc -d "$RUNNER_TEMP/s/archive/techniques/ncf_techniques/journal_taille/$v" build -o "$RUNNER_TEMP/serveur" -l /opt/rudder-lib/tree
           rudderc build -o "$RUNNER_TEMP/depot" -l /opt/rudder-lib/tree
-          diff -r "$RUNNER_TEMP/serveur" "$RUNNER_TEMP/depot"
+          # À compléter : comparer les deux constructions
           echo "journal_taille $v déjà sur le serveur, même contenu : rien à déposer"
+      - name: Construire et déposer
+```
+
+L'étape écrit `deposer=oui` dans `$GITHUB_OUTPUT` quand la version manque.
+Sinon, elle construit la version du serveur dans `$RUNNER_TEMP/serveur` et
+celle du dépôt dans `$RUNNER_TEMP/depot`.
+
+**À vous :** écrivez la ligne qui manque. Elle compare les deux dossiers, et
+doit sortir en erreur s'ils diffèrent, pour arrêter le job. Puis posez sur
+l'étape « Construire et déposer » une condition `if:` : elle ne tourne que si
+l'étape `comparer` a écrit `deposer=oui`. Une sortie d'étape se lit par
+`steps.<id>.outputs.<nom>`.
+
+**Réponse :**
+
+```yaml
+          diff -r "$RUNNER_TEMP/serveur" "$RUNNER_TEMP/depot"
+```
+
+```yaml
       - name: Construire et déposer
         if: steps.comparer.outputs.deposer == 'oui'
 ```
 
-L'étape écrit `deposer=oui` dans `$GITHUB_OUTPUT` quand la version manque,
-et l'étape suivante ne tourne qu'à cette condition. Si la version existe et
-que `diff -r` trouve une différence, il sort en erreur, et le job s'arrête
-sans rien déposer. Comparer des constructions plutôt que des fichiers YAML
-évite de voir une différence dans une simple mise en forme. Cela ne marche
+Si la version existe et que `diff -r` trouve une différence, il sort en
+erreur, et le job s'arrête sans rien déposer. Comparer des constructions
+plutôt que des fichiers YAML évite de voir une différence dans une simple
+mise en forme. Cela ne marche
 que parce que chaque paramètre et chaque élément de la technique porte un
 `id` fixe : sans lui, `rudderc` en tire de nouveaux à chaque construction.
 
@@ -519,12 +542,12 @@ version :
 sed -i 's/^name: Taille du journal système$/name: Journal plafonné/' technique.yml
 git commit -am 'Comparer avec le serveur avant de déposer ; encore un nom'
 git push
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
 
-Le run de `livraison` est rouge, et `deposer` est en `failure`. Son journal
+Le run de `publication` est rouge, et `deposer` est en `failure`. Son journal
 dit pourquoi :
 
 ```text
@@ -550,7 +573,7 @@ Taille du journal système
 ```
 
 **À vous :** livrez ce changement sous la version 1.1 : changez la ligne
-`version` sur `main`, commitez, poussez, puis avancez `livraison`.
+`version` sur `main`, commitez, poussez, puis avancez `publication`.
 
 **Réponse :**
 
@@ -559,7 +582,7 @@ git switch main
 sed -i 's/^version: "1.0"/version: "1.1"/' technique.yml
 git commit -am 'Version 1.1'
 git push
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
@@ -600,7 +623,7 @@ refusé. Il reste à voir si le pipeline le dit. Pour le simuler, remplacez le
 secret par le jeton du compte `lecture-lab` :
 
 ```bash
-jq -Rc '{data: .}' ~/.rudder-lecture | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-lecture | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/JETON_RUDDER --data @- -w '%{http_code}\n'
 ```
 
 ```text
@@ -639,12 +662,9 @@ même par un refus. Et « Relire » demande la liste de toutes les versions et
 prend la première, qui existe depuis la 1.0 : elle passe quoi qu'il arrive à
 la 1.2.
 
-**À vous :** sur `main`, corrigez l'étape « Relire » pour qu'elle demande la
-version qui vient d'être déposée, `GET /techniques/journal_taille/$v`, et
-qu'elle échoue si la réponse ne la contient pas. `jq -e` sort en erreur quand
-le résultat est vide. Livrez la correction.
-
-**Réponse :**
+Sur `main`, l'étape « Relire » doit demander la version qui vient d'être
+déposée, `GET /techniques/journal_taille/$v`, et échouer si la réponse ne la
+contient pas. Voici la correction, à un filtre `jq` près :
 
 ```diff
          run: |
@@ -654,13 +674,26 @@ le résultat est vide. Livrez la correction.
            umask 077
            printf 'X-API-Token: %s\n' "$RUDDER_TOKEN" > "$f"
 -          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/journal_taille" | jq -e '.data.techniques[0] | {id, version}'
-+          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/journal_taille/$v" | jq -e --arg v "$v" '.data.techniques[] | select(.version == $v) | {id, version}'
++          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/journal_taille/$v" | jq -e --arg v "$v" 'FILTRE'
 ```
+
+**À vous :** écrivez `FILTRE`. Il parcourt `.data.techniques`, garde celle
+dont `version` vaut `$v`, et en affiche `id` et `version`. `select()` ne garde
+un élément que si sa condition est vraie, et `jq -e` sort en erreur quand
+rien ne reste.
+
+**Réponse :**
+
+```text
+.data.techniques[] | select(.version == $v) | {id, version}
+```
+
+Remplacez `FILTRE` par cette réponse, puis livrez la correction :
 
 ```bash
 git commit -am 'Relire la version déposée'
 git push
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
@@ -678,7 +711,7 @@ Remettez le jeton qui peut écrire, puis relancez la livraison par un commit
 vide :
 
 ```bash
-jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/JETON_RUDDER --data @- -w '%{http_code}\n'
 git commit --allow-empty -m 'Relancer la livraison'
 git push
 ```
@@ -725,7 +758,7 @@ sudo systemctl restart systemd-journald
 Enfin, retirez la copie de la bibliothèque et le dossier `target` :
 
 ```bash
-rm -rf /tmp/lib target
+rm -rf /tmp/lib /tmp/tester.log target
 ```
 
 `target` refuse de partir :

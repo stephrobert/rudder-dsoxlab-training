@@ -175,14 +175,18 @@ forge $F/repos/apprenant/journal/actions/runs/121/jobs | jq -c '.[] | {id, name,
 {"id":675,"name":"tester","status":"success"}
 ```
 
-The log of a job is read with its `id`. It starts with about a hundred lines
-written by the repository checkout. What your steps wrote sits between the
-`remove-matcher` line and the `Run Post` line. `sed` keeps only that part, and
-`cut` removes the timestamp at the start of each line:
+The log of a job is read with its `id`. The `-o` option of `curl` writes it
+to a file, which `less` displays:
 
 ```bash
-forge $F/repos/apprenant/journal/actions/jobs/675/logs | sed -n '/remove-matcher/,/Run Post/p' | cut -c30-
+forge $F/repos/apprenant/journal/actions/jobs/675/logs -o /tmp/tester.log
+less /tmp/tester.log
 ```
+
+The log starts with about a hundred lines written by the repository
+checkout. What your steps wrote sits between the `remove-matcher` line and
+the `Run Post` line: in `less`, type `/remove-matcher` to jump there. Here is
+that part, without the timestamp at the start of each line:
 
 ```text
 ::remove-matcher owner=checkout-git::
@@ -278,7 +282,7 @@ git push
 A test is judged on a wrong technique: if it still passes, it protects from
 nothing.
 
-## 🔑 Exercise 4: a secret, and a deposit from livraison
+## 🔑 Exercise 4: a secret, and a deposit from publication
 
 To deposit, the pipeline needs a token. It must never appear in the
 repository: the forge keeps it in a **secret**, which the workflow reads with
@@ -289,7 +293,7 @@ repository: the forge keeps it in a **secret**, which the workflow reads with
 input:
 
 ```bash
-jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/JETON_RUDDER --data @- -w '%{http_code}\n'
 ```
 
 ```text
@@ -304,7 +308,7 @@ forge $F/repos/apprenant/journal/actions/secrets | jq -c '[.[].name]'
 ```
 
 ```text
-["RUDDER_DEPOT"]
+["JETON_RUDDER"]
 ```
 
 Add a third job at the end of `.forgejo/workflows/journal.yml`:
@@ -319,7 +323,7 @@ Add a third job at the end of `.forgejo/workflows/journal.yml`:
       - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Construire et déposer
         env:
-          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+          RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
         run: |
           v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           rudderc build --export -l /opt/rudder-lib/tree
@@ -334,7 +338,7 @@ Add a third job at the end of `.forgejo/workflows/journal.yml`:
           echo
       - name: Relire
         env:
-          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+          RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
         run: |
           f="$RUNNER_TEMP/jeton"
           trap 'rm -f "$f"' EXIT
@@ -349,19 +353,19 @@ removed on exit (`trap`), rather than through the command line, which other
 accounts can read.
 
 **Your turn:** as it stands, this job deposits from any branch. Keep it to
-the `livraison` branch with an `if:` condition at job level. On a push,
+the `publication` branch with an `if:` condition at job level. On a push,
 `github.ref` is `refs/heads/<branch>`.
 
 **Answer:** one line under `needs: tester`:
 
 ```yaml
-    if: github.ref == 'refs/heads/livraison'
+    if: github.ref == 'refs/heads/publication'
 ```
 
 Commit and push to `main`:
 
 ```bash
-git commit -am 'Pipeline : déposer depuis livraison'
+git commit -am 'Pipeline : déposer depuis publication'
 git push
 ```
 
@@ -385,17 +389,17 @@ api $A/techniques/journal_taille | jq -c '[.data.techniques[].version]'
 []
 ```
 
-Create the `livraison` branch and push it:
+Create the `publication` branch and push it:
 
 ```bash
-git switch -c livraison
-git push -u origin livraison
+git switch -c publication
+git push -u origin publication
 ```
 
-A new run starts, on `livraison` this time:
+A new run starts, on `publication` this time:
 
 ```text
-{"id":124,"index_in_repo":4,"prettyref":"livraison","status":"success"}
+{"id":124,"index_in_repo":4,"prettyref":"publication","status":"success"}
 {"id":123,"index_in_repo":3,"prettyref":"main","status":"success"}
 ...
 ```
@@ -425,8 +429,8 @@ api $A/techniques/journal_taille | jq -c '[.data.techniques[].version]'
 ["1.0"]
 ```
 
-`main` receives the work, `livraison` what goes to production. Delivering
-means moving `livraison` forward to a `main` commit that is already green.
+`main` receives the work, `publication` what goes to production. Delivering
+means moving `publication` forward to a `main` commit that is already green.
 
 ## 🔢 Exercise 5: same number, other content
 
@@ -440,15 +444,15 @@ git commit -am 'Nouveau nom, même version'
 git push
 ```
 
-Deliver: move `livraison` forward to `main`, then push.
+Deliver: move `publication` forward to `main`, then push.
 
 ```bash
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
 
-`--ff-only` refuses the merge if `livraison` has commits that `main` does
+`--ff-only` refuses the merge if `publication` has commits that `main` does
 not: the delivery branch only moves forward.
 
 **Your turn:** version 1.0 is already on the server. Predict what the server
@@ -474,14 +478,14 @@ the day before.
 The job must compare before depositing. The server returns a whole version
 with `GET /archives/export?techniques=journal_taille/1.0`. An empty archive
 means the version is absent. Otherwise, the job builds both sides and
-compares them. On `main`, add this step just before "Construire et déposer",
-and put a condition on the latter:
+compares them. On `main`, add this step just before "Construire et
+déposer". One line is left to write:
 
 ```yaml
       - name: Comparer avec le serveur
         id: comparer
         env:
-          RUDDER_TOKEN: ${{ secrets.RUDDER_DEPOT }}
+          RUDDER_TOKEN: ${{ secrets.JETON_RUDDER }}
         run: |
           v=$(grep '^version:' technique.yml | grep -oE '[0-9]+\.[0-9]+')
           f="$RUNNER_TEMP/jeton"
@@ -497,17 +501,36 @@ and put a condition on the latter:
           python3 -m zipfile -e "$RUNNER_TEMP/serveur.zip" "$RUNNER_TEMP/s"
           rudderc -d "$RUNNER_TEMP/s/archive/techniques/ncf_techniques/journal_taille/$v" build -o "$RUNNER_TEMP/serveur" -l /opt/rudder-lib/tree
           rudderc build -o "$RUNNER_TEMP/depot" -l /opt/rudder-lib/tree
-          diff -r "$RUNNER_TEMP/serveur" "$RUNNER_TEMP/depot"
+          # To complete: compare the two builds
           echo "journal_taille $v déjà sur le serveur, même contenu : rien à déposer"
+      - name: Construire et déposer
+```
+
+The step writes `deposer=oui` to `$GITHUB_OUTPUT` when the version is
+missing. Otherwise, it builds the server's version in `$RUNNER_TEMP/serveur`
+and the repository's in `$RUNNER_TEMP/depot`.
+
+**Your turn:** write the missing line. It compares the two folders, and must
+exit with an error if they differ, to stop the job. Then put an `if:`
+condition on the "Construire et déposer" step: it runs only if the `comparer`
+step wrote `deposer=oui`. A step output is read with
+`steps.<id>.outputs.<name>`.
+
+**Answer:**
+
+```yaml
+          diff -r "$RUNNER_TEMP/serveur" "$RUNNER_TEMP/depot"
+```
+
+```yaml
       - name: Construire et déposer
         if: steps.comparer.outputs.deposer == 'oui'
 ```
 
-The step writes `deposer=oui` to `$GITHUB_OUTPUT` when the version is
-missing, and the next step runs only under that condition. If the version
-exists and `diff -r` finds a difference, it exits with an error, and the job
-stops without depositing anything. Comparing builds rather than YAML files
-avoids seeing a difference in mere formatting. This works only because each
+If the version exists and `diff -r` finds a difference, it exits with an
+error, and the job stops without depositing anything. Comparing builds
+rather than YAML files avoids seeing a difference in mere formatting. This
+works only because each
 parameter and each item of the technique carries a fixed `id`: without it,
 `rudderc` draws new ones on every build.
 
@@ -518,12 +541,12 @@ version:
 sed -i 's/^name: Taille du journal système$/name: Journal plafonné/' technique.yml
 git commit -am 'Comparer avec le serveur avant de déposer ; encore un nom'
 git push
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
 
-The `livraison` run is red, and `deposer` is `failure`. Its log says why:
+The `publication` run is red, and `deposer` is `failure`. Its log says why:
 
 ```text
 diff -r /var/lib/forgejo-runner/.cache/act/c8b3690d23f66b71/tmp/serveur/metadata.xml /var/lib/forgejo-runner/.cache/act/c8b3690d23f66b71/tmp/depot/metadata.xml
@@ -548,7 +571,7 @@ Taille du journal système
 ```
 
 **Your turn:** deliver this change under version 1.1: change the `version`
-line on `main`, commit, push, then move `livraison` forward.
+line on `main`, commit, push, then move `publication` forward.
 
 **Answer:**
 
@@ -557,7 +580,7 @@ git switch main
 sed -i 's/^version: "1.0"/version: "1.1"/' technique.yml
 git commit -am 'Version 1.1'
 git push
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
@@ -598,7 +621,7 @@ refused. What remains is to see whether the pipeline says so. To simulate it,
 replace the secret with the token of the `lecture-lab` account:
 
 ```bash
-jq -Rc '{data: .}' ~/.rudder-lecture | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-lecture | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/JETON_RUDDER --data @- -w '%{http_code}\n'
 ```
 
 ```text
@@ -635,12 +658,9 @@ Two flaws add up. `curl -sS` exits with 0 as long as the server answers, even
 with a refusal. And "Relire" asks for the list of all versions and takes the
 first one, which exists since 1.0: it passes whatever happens to 1.2.
 
-**Your turn:** on `main`, fix the "Relire" step so it asks for the version
-just deposited, `GET /techniques/journal_taille/$v`, and fails if the answer
-does not contain it. `jq -e` exits with an error when the result is empty.
-Deliver the fix.
-
-**Answer:**
+On `main`, the "Relire" step must ask for the version just deposited,
+`GET /techniques/journal_taille/$v`, and fail if the answer does not contain
+it. Here is the fix, but for one `jq` filter:
 
 ```diff
          run: |
@@ -650,13 +670,26 @@ Deliver the fix.
            umask 077
            printf 'X-API-Token: %s\n' "$RUDDER_TOKEN" > "$f"
 -          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/journal_taille" | jq -e '.data.techniques[0] | {id, version}'
-+          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/journal_taille/$v" | jq -e --arg v "$v" '.data.techniques[] | select(.version == $v) | {id, version}'
++          curl -sS --cacert rudder.pem -H @"$f" "$API/techniques/journal_taille/$v" | jq -e --arg v "$v" 'FILTRE'
 ```
+
+**Your turn:** write `FILTRE`. It walks `.data.techniques`, keeps the one
+whose `version` is `$v`, and shows its `id` and `version`. `select()` keeps an
+item only if its condition is true, and `jq -e` exits with an error when
+nothing is left.
+
+**Answer:**
+
+```text
+.data.techniques[] | select(.version == $v) | {id, version}
+```
+
+Replace `FILTRE` with this answer, then deliver the fix:
 
 ```bash
 git commit -am 'Relire la version déposée'
 git push
-git switch livraison
+git switch publication
 git merge --ff-only main
 git push
 ```
@@ -674,7 +707,7 @@ Put back the token that can write, then start the delivery again with an
 empty commit:
 
 ```bash
-jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/JETON_RUDDER --data @- -w '%{http_code}\n'
 git commit --allow-empty -m 'Relancer la livraison'
 git push
 ```
@@ -720,7 +753,7 @@ sudo systemctl restart systemd-journald
 Finally, remove the library copy and the `target` folder:
 
 ```bash
-rm -rf /tmp/lib target
+rm -rf /tmp/lib /tmp/tester.log target
 ```
 
 `target` refuses to go:
