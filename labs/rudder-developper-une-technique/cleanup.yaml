@@ -97,6 +97,7 @@
         - "/home/{{ ansible_user | default('ansible') }}/rudder.pem"
         - "/home/{{ ansible_user | default('ansible') }}/.rudder-jeton"
         - "/home/{{ ansible_user | default('ansible') }}/.rudder-lecture"
+        - "/home/{{ ansible_user | default('ansible') }}/.rudder-poste"
         - /root/.lab-controle
 
     - name: Retirer le réglage de journald que le test du cours écrit sur le poste

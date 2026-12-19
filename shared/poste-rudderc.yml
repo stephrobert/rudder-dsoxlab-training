@@ -113,15 +113,30 @@
     group: "{{ rudder_compte_session }}"
     mode: "0644"
 
+# Clé par clé, et jamais le fichier entier : ~/.gitconfig porte aussi des
+# réglages posés par d'autres tâches (credential.helper de forge-poste.yml).
+- name: Lire l'identité Git du compte de session
+  become: true
+  become_user: "{{ rudder_compte_session }}"
+  ansible.builtin.command:
+    argv: [git, config, --file, "/home/{{ rudder_compte_session }}/.gitconfig", --get, "{{ item.cle }}"]
+  loop:
+    - {cle: user.name, valeur: Apprenant Rudder}
+    - {cle: user.email, valeur: apprenant@poste-rudder.lab}
+    - {cle: init.defaultBranch, valeur: main}
+  loop_control:
+    label: "{{ item.cle }}"
+  register: rudder_identite_git_lue
+  changed_when: false
+  failed_when: rudder_identite_git_lue.rc not in [0, 1]
+
 - name: Donner une identité Git au compte de session
-  ansible.builtin.copy:
-    dest: "/home/{{ rudder_compte_session }}/.gitconfig"
-    owner: "{{ rudder_compte_session }}"
-    group: "{{ rudder_compte_session }}"
-    mode: "0644"
-    content: |
-      [user]
-      	name = Apprenant Rudder
-      	email = apprenant@poste-rudder.lab
-      [init]
-      	defaultBranch = main
+  become: true
+  become_user: "{{ rudder_compte_session }}"
+  ansible.builtin.command:
+    argv: [git, config, --file, "/home/{{ rudder_compte_session }}/.gitconfig", "{{ item.item.cle }}", "{{ item.item.valeur }}"]
+  loop: "{{ rudder_identite_git_lue.results }}"
+  loop_control:
+    label: "{{ item.item.cle }}"
+  when: item.stdout != item.item.valeur
+  changed_when: true

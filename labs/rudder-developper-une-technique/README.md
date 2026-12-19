@@ -23,11 +23,11 @@ Forgejo forge that answers on `http://localhost:3000`. A forge runner runs on
 this same machine, under the `poste` label: it executes the jobs. Your account
 has `sudo` rights.
 
-Three files act as your keys:
+Four files act as your keys:
 
 - `~/.forge-entete` holds the header of your forge token;
 - `~/.rudder-jeton` holds the header of the `poste-lab` API account, which can
-  write on the Rudder server;
+  write on the Rudder server, and `~/.rudder-poste` the same token, bare;
 - `~/.rudder-lecture` holds the bare token of the `lecture-lab` account, which
   can only read.
 
@@ -284,12 +284,12 @@ To deposit, the pipeline needs a token. It must never appear in the
 repository: the forge keeps it in a **secret**, which the workflow reads with
 `${{ secrets.NAME }}` and which the logs mask.
 
-`~/.rudder-jeton` holds the line `X-API-Token: <token>`. `cut` keeps its
-second word, `jq -R` turns it into the JSON body `{"data": "<token>"}`, and
-`--data @-` sends what `curl` receives on its input:
+`~/.rudder-poste` holds the bare token. `jq -R` turns it into the JSON body
+`{"data": "<token>"}`, and `--data @-` sends what `curl` receives on its
+input:
 
 ```bash
-cut -d' ' -f2 ~/.rudder-jeton | jq -Rc '{data: .}' | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
 ```
 
 ```text
@@ -312,7 +312,6 @@ Add a third job at the end of `.forgejo/workflows/journal.yml`:
 ```yaml
   deposer:
     needs: tester
-    if: github.ref == 'refs/heads/livraison'
     runs-on: poste
     env:
       API: https://rudder.lab/rudder/api/latest
@@ -347,8 +346,17 @@ Add a third job at the end of `.forgejo/workflows/journal.yml`:
 You recognize the build and the rebuilt archive of the previous lab. The
 token goes through a file in `$RUNNER_TEMP`, readable by the runner only and
 removed on exit (`trap`), rather than through the command line, which other
-accounts can read. The `if` condition keeps the job to the `livraison`
-branch.
+accounts can read.
+
+**Your turn:** as it stands, this job deposits from any branch. Keep it to
+the `livraison` branch with an `if:` condition at job level. On a push,
+`github.ref` is `refs/heads/<branch>`.
+
+**Answer:** one line under `needs: tester`:
+
+```yaml
+    if: github.ref == 'refs/heads/livraison'
+```
 
 Commit and push to `main`:
 
@@ -666,7 +674,7 @@ Put back the token that can write, then start the delivery again with an
 empty commit:
 
 ```bash
-cut -d' ' -f2 ~/.rudder-jeton | jq -Rc '{data: .}' | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
+jq -Rc '{data: .}' ~/.rudder-poste | forge -X PUT -H 'Content-Type: application/json' $F/repos/apprenant/journal/actions/secrets/RUDDER_DEPOT --data @- -w '%{http_code}\n'
 git commit --allow-empty -m 'Relancer la livraison'
 git push
 ```

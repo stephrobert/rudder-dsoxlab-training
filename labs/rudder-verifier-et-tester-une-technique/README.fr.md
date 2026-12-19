@@ -290,8 +290,8 @@ Le score est de 0.
 ## 🎯 Le challenge
 
 Un collègue a laissé une technique qui doit faire annoncer un nom par
-lighttpd. Elle ne tient pas sa promesse, et son test est vert. L'énoncé
-détaille ce qui est attendu :
+lighttpd. Il l'a rendue en disant « c'est fait, le test est vert ». Ce n'est
+pas fait. L'énoncé détaille ce qui est attendu :
 
 ```bash
 dsoxlab challenge rudder-verifier-et-tester-une-technique

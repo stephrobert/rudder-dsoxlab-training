@@ -183,7 +183,7 @@ Installer le serveur, enregistrer des agents, configurer et auditer un parc.
 | `rudder-ecrire-une-technique` | Écrire une technique Rudder en YAML avec rudderc | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-yaml/) |
 | `rudder-verifier-et-tester-une-technique` | Vérifier et tester une technique Rudder avec rudderc | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-rudderc/) |
 | `rudder-deposer-une-technique` | Déposer une technique sur le serveur Rudder par l'API | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-deposer/) |
-| `rudder-developper-une-technique` | Livrer une technique par un pipeline CI | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/) |
+| `rudder-developper-une-technique` | Livrer une technique Rudder par un pipeline CI | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/techniques-pipeline-ci/) |
 | `rudder-epreuve-avance` | Épreuve : Rudder avancé | r2 | vm | [guide](https://www.stephane-robert.info/docs/infra-as-code/gestion-de-configuration/rudder/epreuves/regler-postgresql-par-une-technique/) |
 
 _22 labs, table générée par `scripts/gen_catalog.py`._
