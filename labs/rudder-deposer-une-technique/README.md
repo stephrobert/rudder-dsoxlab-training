@@ -22,7 +22,9 @@ access to `web-01.lab` and `web-02.lab`. Your account has `sudo` rights.
 
 The `depot-lab` API account can write to the server. Its token is stored in
 `~/.rudder-jeton`, on an `X-API-Token: …` line, and the server certificate in
-`~/rudder.pem`. Put the API address in a variable:
+`~/rudder.pem`, at the root of your account. The lesson keeps this certificate
+in the technique folder: only the path differs. Put the API address in a
+variable:
 
 ```bash
 A=https://rudder.lab/rudder/api/24
@@ -684,7 +686,11 @@ To undo a change, you ship a version that undoes it. Commit the 1.2.
 
 ## 🧹 Clean up
 
-Remove the rule, the directive and the group, in that order:
+**Your turn:** remove the rule, the directive and the group, in that order.
+Use the `DELETE` method on the address of each object, with its ID.
+`jq .result` must return `"success"` for each call.
+
+**Answer:**
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/rules/<regle> | jq .result
@@ -692,7 +698,10 @@ curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/directives/<
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/groups/<groupe> | jq .result
 ```
 
-Then each version of the technique:
+**Your turn:** remove each version of the technique the same way, then ask
+for the list of versions.
+
+**Answer:**
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -X DELETE $A/techniques/journal_taille/1.0 | jq .result
@@ -708,7 +717,9 @@ The last command returns `[]`. Empty the property on both nodes. Write
 {"properties": [{"name": "taille_journal", "value": ""}]}
 ```
 
-Then send it to web-01 and to web-02:
+**Your turn:** send it to web-01 and to web-02, like `web01.json` earlier.
+
+**Answer:**
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton -H Content-Type:application/json -X POST $A/nodes/<web-01> --data @sans-propriete.json | jq .result
@@ -732,6 +743,9 @@ rm -rf target
 rm directive.json groupe.json regle.json tous.json web01.json web02.json valeur.json
 rm audit.json defaut.json version.json v10.json v11.json v12.json sans-propriete.json
 ```
+
+The `~/journal_taille` repository keeps your commits up to 1.2. Leave it: the
+lab preparation rebuilds it at 1.0 on every `dsoxlab run`.
 
 From your workstation, check that the challenge has not started:
 
