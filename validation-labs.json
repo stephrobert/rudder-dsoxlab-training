@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-19 16:13:03",
+  "genere_le": "2026-12-19 23:29:09",
   "dsoxlab": "dsoxlab 0.13.11",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -203,9 +203,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "6/6",
-      "duree_s": 90.1,
+      "duree_s": 89.6,
       "pourquoi": "",
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     },
     "rudder-monter-de-version": {
       "id": "rudder-monter-de-version",
