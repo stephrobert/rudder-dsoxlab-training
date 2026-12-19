@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-18 19:16:16",
+  "genere_le": "2026-12-19 13:42:37",
   "dsoxlab": "dsoxlab 0.13.10",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -83,21 +83,21 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 123.8,
+      "duree_s": 151.9,
       "pourquoi": "",
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     },
     "rudder-developper-une-technique": {
       "id": "rudder-developper-une-technique",
       "chemin": "rudder-developper-une-technique",
-      "verdict": "ROUGE",
-      "score_avant": null,
-      "score_apres": null,
-      "score_apres_reset": null,
-      "tests": null,
-      "duree_s": 408.2,
-      "pourquoi": "`dsoxlab run` a échoué (rc=2) : 0c n'ont pas réussi en 300 s. \nRuns de la forge (id, branche, état, commit) : [[178, 'livraison', 'success', \n'b02efbc5094f4e6c7f5e20f2c9939da87ba4800c'], [177, 'main', 'failure', \n'b02efbc5094f4e6c7f5e20f2c9939da87ba4800c']]\n  Sortie complète d'ansible : \n/home/bob/.local/state/dsoxlab/ansible/run-20261218T151902.324377Z-rudder-develo\npper-une-technique-setup-5a05e956dfea4ac1a4af2fa5d7fd985d.log\n",
-      "date": "2026-12-18"
+      "verdict": "VALIDE",
+      "score_avant": 0,
+      "score_apres": 100,
+      "score_apres_reset": 0,
+      "tests": "8/8",
+      "duree_s": 470.4,
+      "pourquoi": "",
+      "date": "2026-12-19"
     },
     "rudder-diagnostiquer-un-agent-muet": {
       "id": "rudder-diagnostiquer-un-agent-muet",
@@ -131,9 +131,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 65.6,
+      "duree_s": 72.9,
       "pourquoi": "",
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     },
     "rudder-enregistrer-un-agent": {
       "id": "rudder-enregistrer-un-agent",
@@ -155,9 +155,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "6/6",
-      "duree_s": 204.0,
+      "duree_s": 229.3,
       "pourquoi": "",
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     },
     "rudder-epreuve-bases": {
       "id": "rudder-epreuve-bases",
@@ -263,9 +263,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 118.1,
+      "duree_s": 133.1,
       "pourquoi": "",
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     }
   }
 }
