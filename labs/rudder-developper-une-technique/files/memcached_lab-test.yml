@@ -1,4 +1,5 @@
 params:
   memoire: "96"
 check:
-  - sh: "ps -o args= -C memcached | grep -q -- '-m 96 '"
+  # La technique vient de redémarrer memcached : on lui laisse le temps de démarrer.
+  - sh: "sleep 2; ps -o args= -C memcached | grep -q -- '-m 96 '"
