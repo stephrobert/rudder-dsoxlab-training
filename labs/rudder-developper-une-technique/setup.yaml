@@ -340,8 +340,10 @@
         - name: Lire la fin des journaux des jobs en échec
           ansible.builtin.shell:
             cmd: |
+              # Un job en échec finit son journal par « Job failed ».
+              echo "journaux du dépôt : $(find /var/lib/forgejo/data/actions_log/apprenant/techniques -name '*.log.zst' | wc -l)"
               for f in $(find /var/lib/forgejo/data/actions_log/apprenant/techniques -name '*.log.zst' | sort); do
-                if zstdcat "$f" | grep -q 'Failure'; then
+                if zstdcat "$f" | grep -q 'Job failed'; then
                   echo "== $f"
                   zstdcat "$f" | tail -n 20 | cut -c1-200
                 fi
