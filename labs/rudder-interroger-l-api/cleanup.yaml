@@ -60,4 +60,6 @@
         - node.json
         - propriete.json
         - regle.json
+        - directives.json
+        - groupes.json
         - refus.json

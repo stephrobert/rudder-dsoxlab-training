@@ -25,8 +25,9 @@ The web interface opens at `https://10.10.150.11/rudder`, with the account
 
 The directive `Configuration API`, the group `Serveurs API` and the property
 `site=lyon` of `web-02.lab` are for the challenge. Do not touch them during the
-course. The exercises work on `web-01.lab` and on objects you create and then
-remove.
+course. The exercises work on `web-01.lab`, on the directive
+`Message du cours` and the group `Postes du cours` prepared for you, and on
+objects you create and then remove.
 
 ## ⏸️ Exercise 1: create a read-only account
 
@@ -67,6 +68,9 @@ Fetch the certificate the server presents:
 ```bash
 openssl s_client -connect rudder.lab:443 -servername rudder.lab < /dev/null 2>/dev/null | openssl x509 -out rudder.pem
 ```
+
+The lesson explains this command, in the section on checking the server before
+giving it the token.
 
 Read its fingerprint:
 
@@ -188,24 +192,48 @@ To remove it, send the same property with an empty value. Change the file
 Run the same command again. The answer lists `"properties":[]`: `web-01.lab`
 carries no property any more.
 
-## 📋 Exercise 6: create a rule, read it, delete it
+## 📋 Exercise 6: find ids, create a rule, delete it
 
-A rule is created by a `PUT` on `/rules`. Write a body with only the name, in
-`regle.json`:
+A rule names its directive and its group by their id, never by their name. The
+lab prepared the directive `Message du cours` and the group `Postes du cours`
+for the course. The group is empty: the rule you are about to create reaches no
+machine.
 
-```json
-{"displayName": "Regle vide cours"}
+Save the list of directives, then keep the id of the one with the right name:
+
+```bash
+curl --cacert rudder.pem -H @entete-cours-lecture -o directives.json https://rudder.lab/rudder/api/24/directives
+jq -r '.data.directives[] | select(.displayName == "Message du cours") | .id' directives.json
 ```
 
-Send it with the write account:
+The output is an id that looks like `6b09674c-4b57-…`. Note it.
+
+**Your turn:** do the same for the group `Postes du cours`. Write both commands.
+
+**Answer:** the address becomes `/groups`, and the list sits under
+`.data.groups`:
+
+```bash
+curl --cacert rudder.pem -H @entete-cours-lecture -o groupes.json https://rudder.lab/rudder/api/24/groups
+jq -r '.data.groups[] | select(.displayName == "Postes du cours") | .id' groupes.json
+```
+
+Note this id too. Write the body of the rule in `regle.json`, replacing
+`ID_DIRECTIVE` and `ID_GROUPE` with the two ids:
+
+```json
+{"displayName": "Regle du cours", "directives": ["ID_DIRECTIVE"], "targets": ["group:ID_GROUPE"]}
+```
+
+A rule is created by a `PUT` on `/rules`. Send it with the write account:
 
 ```bash
 curl --cacert rudder.pem -H @entete-cours-ecriture -H 'Content-Type: application/json' -X PUT --data @regle.json https://rudder.lab/rudder/api/24/rules
 ```
 
 The answer contains the id of the rule, `"enabled":true`, and a status
-`Not applied` with the detail `No policy defined, Empty groups`. The server
-accepted an active rule that does nothing: it has neither directive nor group.
+`Not applied` with the detail `Empty groups`. The server rewrote `targets` as
+`include` and `exclude`. The rule is active, but its group holds no machine.
 Note its id.
 
 Read its compliance, replacing `ID_REGLE` with that id:
@@ -236,7 +264,7 @@ In the interface, delete the accounts `cours-lecture` and `cours-ecriture`. On
 `web-01.lab`, remove the files of the course:
 
 ```bash
-rm entete-cours-lecture entete-cours-ecriture entete-faux propriete.json regle.json nodes.json
+rm entete-cours-lecture entete-cours-ecriture entete-faux propriete.json regle.json nodes.json directives.json groupes.json
 ```
 
 Keep `rudder.pem`: the challenge uses it. From your workstation, check that the

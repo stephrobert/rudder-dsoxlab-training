@@ -4,8 +4,9 @@
 # serveur présente un certificat au nom rudder.lab, comme à la fin de la
 # leçon. Pour le challenge : la propriété site=lyon sur web-02.lab, le groupe
 # dynamique « Serveurs API » (propriété role=api, vide au départ) et la
-# directive « Configuration API », sans règle. Aucun compte API du lab, aucun
-# fichier d'en-tête, aucune réponse.
+# directive « Configuration API », sans règle. Pour le cours : le groupe vide
+# « Postes du cours » et la directive « Message du cours », sans règle. Aucun
+# compte API du lab, aucun fichier d'en-tête, aucune réponse.
 - name: Préparer le serveur Rudder
   hosts: lab_serveur
   become: true
@@ -110,6 +111,23 @@
         executable: python3
       changed_when: true
 
+    # Le cours (exercice 6) cherche des identifiants par l'API sur d'autres
+    # objets que ceux du challenge. Le groupe reste vide : une règle du cours
+    # n'atteint aucune machine.
+    - name: Créer le groupe dynamique « Postes du cours », vide
+      ansible.builtin.script:
+        cmd: ../../shared/objets-api.py groupe-propriete "Postes du cours" role cours
+        executable: python3
+      changed_when: true
+
+    - name: Créer la directive « Message du cours », sans règle
+      ansible.builtin.script:
+        cmd: >-
+          ../../shared/regle-fichier.py "Message du cours" - -
+          /etc/message-cours.txt {{ 'cours\n' | b64encode }}
+        executable: python3
+      changed_when: true
+
 - name: Préparer le poste de travail
   hosts: lab_target
   become: true
@@ -145,4 +163,6 @@
           - node.json
           - propriete.json
           - regle.json
+          - directives.json
+          - groupes.json
           - refus.json
