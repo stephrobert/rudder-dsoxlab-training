@@ -178,7 +178,10 @@ Note its name: `technique`, with no extension. It holds the content of
 
 ## 🕳️ Exercise 3: an upload that says "success"
 
-The server does not know `journal_taille` yet:
+**Your turn:** ask the server what it knows about `journal_taille`. It is the
+call from "Before you start", on `$A/techniques/journal_taille`.
+
+**Answer:** it does not know it yet.
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton $A/techniques/journal_taille

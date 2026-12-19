@@ -180,7 +180,10 @@ Notez son nom : `technique`, sans extension. C'est le contenu de
 
 ## 🕳️ Exercice 3 : un dépôt qui dit « success »
 
-Le serveur ne connaît pas encore `journal_taille` :
+**À vous :** demandez au serveur ce qu'il connaît de `journal_taille`. C'est
+l'appel vu dans « Avant de commencer », sur `$A/techniques/journal_taille`.
+
+**Réponse :** il ne la connaît pas encore.
 
 ```bash
 curl -sS --cacert ~/rudder.pem -H @$HOME/.rudder-jeton $A/techniques/journal_taille
