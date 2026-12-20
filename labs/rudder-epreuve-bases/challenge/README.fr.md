@@ -40,8 +40,8 @@ sur les trois machines.
    `inetutils-telnet` est absent des deux agents, en mode Audit. Le paquet
    reste installé, et le serveur montre l'écart.
 6. Si quelqu'un modifie le fichier de la métrique, le run suivant le remet.
-7. Si le site change dans la propriété d'un node, la métrique de ce node suit,
-   sans autre intervention de votre part.
+7. Si le site change dans la propriété d'un node, le fichier de la métrique de
+   ce node suit, sans autre intervention de votre part.
 8. `rudder.lab` n'a ni l'exporteur, ni le compte, ni le fichier.
 
 N'installez rien à la main : c'est Rudder qui doit le faire.

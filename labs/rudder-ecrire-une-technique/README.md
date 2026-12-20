@@ -309,7 +309,109 @@ journald ignores this line and falls back to its default limit. The
 useful check reads the value, like the ones in `petit` and `grand`. Remove
 `essai.yml` (`git rm tests/essai.yml`), then commit.
 
-## ✍️ Exercise 7: your turn
+## 🔐 Exercise 7: a file another account can read
+
+journald runs as root: it reads its file whatever its permissions. Many
+services run under their own account, PostgreSQL as `postgres` or nginx as
+`www-data`. A configuration file only root can read is closed to them, and the
+service does not start.
+
+**Your turn:** without `sudo`, print the file. Predict the result.
+
+```bash
+cat /etc/systemd/journald.conf.d/taille.conf
+```
+
+**Answer:**
+
+```text
+cat: /etc/systemd/journald.conf.d/taille.conf: Permission denied
+```
+
+`file_content` creates the file as `600` and the directory as `700`, whatever
+your `umask`. `stat` shows it:
+
+```bash
+sudo stat -c '%a %U:%G %n' /etc/systemd/journald.conf.d /etc/systemd/journald.conf.d/taille.conf
+```
+
+```text
+700 root:root /etc/systemd/journald.conf.d
+600 root:root /etc/systemd/journald.conf.d/taille.conf
+```
+
+The `permissions` method enforces the mode, the owner and the group of a file
+or a directory. Read its page in `rudderc lib`, then add it at the end of
+`items:`:
+
+```yaml
+  - name: Le fichier est lisible par tous
+    method: permissions
+    params:
+      path: /etc/systemd/journald.conf.d/taille.conf
+      mode: '644'
+      owner: root
+      group: root
+```
+
+Run `grand` and read the results:
+
+```text
+"event_type": "result_success"
+"event_type": "result_na"
+"event_type": "result_repaired"
+```
+
+**Your turn:** the file is now `644`. Predict: does `cat` without `sudo`
+print it?
+
+**Answer:** no, still `Permission denied`. To read a file, you must also be
+able to enter its directory, and `journald.conf.d` is `700`.
+
+**Your turn:** add a second `permissions` method, on the directory, with
+`755`. Run `grand`, then `cat` without `sudo`.
+
+**Answer:** the new method repairs the directory, and `cat` prints the file:
+
+```text
+"event_type": "result_success"
+"event_type": "result_na"
+"event_type": "result_success"
+"event_type": "result_repaired"
+```
+
+The tests still have to prove it. The `nobody` account has no special rights:
+if it can read the file, everyone can. Add this check to `tests/petit.yml` and
+`tests/grand.yml`, under `check:`:
+
+```yaml
+  - sh: runuser -u nobody -- cat /etc/systemd/journald.conf.d/taille.conf
+```
+
+Run `petit`, then `grand`. Both pass. Commit:
+`git commit -am "Des droits lisibles"`.
+
+**Your turn:** a check is only worth something if it can fail. Remove the
+directory method from `technique.yml`, close the directory by hand, then run
+`grand` again:
+
+```bash
+sudo chmod 700 /etc/systemd/journald.conf.d
+sudo rudderc test -l /opt/rudder-lib/tree grand
+```
+
+**Answer:** the test fails, and `rudderc` gives the output of the command:
+
+```text
+ERROR ... Test 'runuser -u nobody -- cat /etc/systemd/journald.conf.d/taille.conf' failed
+stdout:
+stderr: cat: /etc/systemd/journald.conf.d/taille.conf: Permission denied
+```
+
+Put the method back with `git restore technique.yml`, then run `grand` again:
+it repairs the directory, and the test passes.
+
+## ✍️ Exercise 8: your turn
 
 Add to the technique a method of your choice, found with `rudderc lib`. For
 example, that the `systemd-journald` service is running. Write the check that

@@ -313,7 +313,110 @@ vérification `test -f` ne regardait que l'existence du fichier : elle ne
 prouve rien. Une vérification utile lit la valeur, comme celles de `petit` et
 `grand`. Retirez `essai.yml` (`git rm tests/essai.yml`), puis enregistrez.
 
-## ✍️ Exercice 7 : à vous
+## 🔐 Exercice 7 : un fichier lisible par un autre compte
+
+journald tourne en root : il lit son fichier quels que soient ses droits.
+Beaucoup de services tournent sous leur propre compte, PostgreSQL sous
+`postgres` ou nginx sous `www-data`. Un fichier de configuration lisible par
+root seul leur est fermé, et le service ne démarre pas.
+
+**À vous :** sans `sudo`, affichez le fichier. Prédisez le résultat.
+
+```bash
+cat /etc/systemd/journald.conf.d/taille.conf
+```
+
+**Réponse :**
+
+```text
+cat: /etc/systemd/journald.conf.d/taille.conf: Permission denied
+```
+
+`file_content` crée le fichier en `600` et le dossier en `700`, quel que soit
+votre `umask`. `stat` le montre :
+
+```bash
+sudo stat -c '%a %U:%G %n' /etc/systemd/journald.conf.d /etc/systemd/journald.conf.d/taille.conf
+```
+
+```text
+700 root:root /etc/systemd/journald.conf.d
+600 root:root /etc/systemd/journald.conf.d/taille.conf
+```
+
+La méthode `permissions` impose le mode, le propriétaire et le groupe d'un
+fichier ou d'un dossier. Lisez sa fiche dans `rudderc lib`, puis ajoutez-la à
+la fin de `items:` :
+
+```yaml
+  - name: Le fichier est lisible par tous
+    method: permissions
+    params:
+      path: /etc/systemd/journald.conf.d/taille.conf
+      mode: '644'
+      owner: root
+      group: root
+```
+
+Lancez `grand` et lisez les résultats :
+
+```text
+"event_type": "result_success"
+"event_type": "result_na"
+"event_type": "result_repaired"
+```
+
+**À vous :** le fichier est maintenant en `644`. Prédisez : `cat` sans `sudo`
+l'affiche-t-il ?
+
+**Réponse :** non, toujours `Permission denied`. Pour lire un fichier, il faut
+aussi pouvoir entrer dans son dossier, et `journald.conf.d` est en `700`.
+
+**À vous :** ajoutez une seconde méthode `permissions`, sur le dossier, en
+`755`. Lancez `grand`, puis `cat` sans `sudo`.
+
+**Réponse :** la nouvelle méthode répare le dossier, et `cat` affiche le
+fichier :
+
+```text
+"event_type": "result_success"
+"event_type": "result_na"
+"event_type": "result_success"
+"event_type": "result_repaired"
+```
+
+Il reste à le prouver dans les tests. Le compte `nobody` n'a aucun droit
+particulier : s'il lit le fichier, tout le monde le peut. Ajoutez cette
+vérification à `tests/petit.yml` et à `tests/grand.yml`, sous `check:` :
+
+```yaml
+  - sh: runuser -u nobody -- cat /etc/systemd/journald.conf.d/taille.conf
+```
+
+Lancez `petit`, puis `grand`. Les deux passent. Enregistrez :
+`git commit -am "Des droits lisibles"`.
+
+**À vous :** une vérification n'a de valeur que si elle sait échouer. Retirez
+de `technique.yml` la méthode du dossier, fermez le dossier à la main, puis
+relancez `grand` :
+
+```bash
+sudo chmod 700 /etc/systemd/journald.conf.d
+sudo rudderc test -l /opt/rudder-lib/tree grand
+```
+
+**Réponse :** le test échoue, et `rudderc` donne la sortie de la commande :
+
+```text
+ERROR ... Test 'runuser -u nobody -- cat /etc/systemd/journald.conf.d/taille.conf' failed
+stdout:
+stderr: cat: /etc/systemd/journald.conf.d/taille.conf: Permission denied
+```
+
+Remettez la méthode avec `git restore technique.yml`, puis relancez `grand` :
+elle répare le dossier, et le test passe.
+
+## ✍️ Exercice 8 : à vous
 
 Ajoutez à la technique une méthode de votre choix, trouvée avec `rudderc lib`.
 Par exemple, que le service `systemd-journald` tourne. Écrivez la vérification
