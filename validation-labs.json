@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-19 23:29:09",
+  "genere_le": "2026-12-20 08:59:33",
   "dsoxlab": "dsoxlab 0.13.11",
   "rudder": "9.2.2-debian13",
   "labs": {
@@ -131,9 +131,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "5/5",
-      "duree_s": 72.9,
+      "duree_s": 72.5,
       "pourquoi": "",
-      "date": "2026-12-19"
+      "date": "2026-12-20"
     },
     "rudder-enregistrer-un-agent": {
       "id": "rudder-enregistrer-un-agent",
@@ -155,9 +155,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "6/6",
-      "duree_s": 229.3,
+      "duree_s": 206.8,
       "pourquoi": "",
-      "date": "2026-12-19"
+      "date": "2026-12-20"
     },
     "rudder-epreuve-bases": {
       "id": "rudder-epreuve-bases",
@@ -167,9 +167,9 @@
       "score_apres": 100,
       "score_apres_reset": 0,
       "tests": "10/10",
-      "duree_s": 538.0,
+      "duree_s": 1120.3,
       "pourquoi": "",
-      "date": "2026-12-18"
+      "date": "2026-12-20"
     },
     "rudder-gerer-des-utilisateurs": {
       "id": "rudder-gerer-des-utilisateurs",
