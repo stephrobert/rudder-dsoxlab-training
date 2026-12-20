@@ -21,10 +21,13 @@ changent une propriété, puis remettent la propriété à sa valeur.
 
 L'épreuve est réussie à partir de 80 % des contrôles de la correction.
 Certains contrôles sont éliminatoires : l'énoncé les nomme. S'il en manque un,
-l'épreuve échoue, quel que soit le score. La correction donne la note et le
-verdict, rien d'autre : elle ne dit pas quel test a échoué.
+l'épreuve échoue, quel que soit le score. La correction donne la note, le
+verdict et l'intitulé de chaque point manqué, par exemple « Le serveur n'a rien
+reçu ». Elle ne dit pas pourquoi ce point a échoué.
 
 Les noms de la règle et des directives sont libres, sauf celui de la directive
-en mode Audit, imposé par l'énoncé. Le choix des techniques est libre.
+en mode Audit, imposé par l'énoncé. Le nom du groupe, `Collecteurs`, et la
+propriété qui le remplit, `role`, sont imposés eux aussi. Le choix des
+techniques est libre.
 
 L'énoncé est dans [challenge/README.fr.md](challenge/README.fr.md).

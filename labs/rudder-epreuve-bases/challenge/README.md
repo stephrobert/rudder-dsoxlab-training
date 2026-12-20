@@ -38,7 +38,7 @@ agents. Your account has `sudo` rights on the three machines.
    `inetutils-telnet` is absent from both agents, in Audit mode. The package
    stays installed, and the server shows the gap.
 6. If someone edits the metric file, the next run puts it back.
-7. If the site changes in the property of a node, the metric of this node
+7. If the site changes in the property of a node, the metric file of this node
    follows, with no other action from you.
 8. `rudder.lab` has neither the exporter, nor the account, nor the file.
 

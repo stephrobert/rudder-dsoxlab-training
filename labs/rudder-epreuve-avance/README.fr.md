@@ -24,8 +24,9 @@ technique abîmée.
 
 L'épreuve est réussie à partir de 80 % des contrôles de la correction.
 Certains contrôles sont éliminatoires : l'énoncé les nomme. S'il en manque un,
-l'épreuve échoue, quel que soit le score. La correction donne la note et le
-verdict, rien d'autre : elle ne dit pas quel test a échoué.
+l'épreuve échoue, quel que soit le score. La correction donne la note, le
+verdict et l'intitulé de chaque point manqué. Elle ne dit pas pourquoi ce point
+a échoué.
 
 Les noms de la directive et de la règle sont libres. L'identifiant de la
 technique, le nom de son paramètre, le fichier écrit et la propriété sont

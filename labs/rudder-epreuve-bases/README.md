@@ -21,11 +21,13 @@ change a property, then set the property back to its value.
 
 You pass the exam with 80 % of the grading checks. Some checks are
 eliminatory: the instructions name them. If one of them fails, you fail the
-exam, whatever your score. The check gives the score and the verdict, nothing
-else: it does not say which test failed.
+exam, whatever your score. The check gives the score, the verdict and the title
+of each point you missed, for example "The server received nothing". It does
+not say why that point failed.
 
 The names of the rule and of the directives are your choice, except the name of
-the directive in Audit mode, set by the instructions. The choice of techniques
-is yours too.
+the directive in Audit mode, set by the instructions. The name of the group,
+`Collecteurs`, and the property that fills it, `role`, are set too. The choice
+of techniques is yours.
 
 The instructions are in [challenge/README.md](challenge/README.md).

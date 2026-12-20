@@ -7,12 +7,15 @@ libres, sauf `Telnet interdit`.
 
 Deux tests défont le travail. L'un modifie le fichier de la métrique : un seul
 run doit le remettre. L'autre change la propriété `site` de web-02.lab : le
-fichier et la métrique doivent suivre, ce qu'un site écrit en dur ne fait pas.
-La valeur d'origine est toujours remise, même quand le test échoue.
+fichier doit suivre, ce qu'un site écrit en dur ne fait pas. La valeur
+d'origine est toujours remise, même quand le test échoue.
 
 Aucun n'est vrai au départ. Deux le seraient sur un lab neuf : l'absence sur le
 serveur, et telnet resté installé. Chacun exige donc d'abord le travail qui lui
-donne un sens : l'exporteur sur les agents, la directive en Audit.
+donne un sens : une règle qui pose du travail sur un agent, la directive en
+Audit. Un contrôle éliminatoire ne s'appuie jamais sur le résultat d'un autre
+contrôle : l'exporteur, qui ne l'est pas, ne peut pas faire échouer l'épreuve
+par ricochet.
 """
 
 from __future__ import annotations
@@ -208,7 +211,10 @@ def test_le_compte_supervision_existe(machines, runs_forces):
 
 
 # ----------------------------------------------------------------------
-# 4. Rien sur le serveur. Vrai sur un lab neuf, donc lié à l'exporteur.
+# 4. Rien sur le serveur. Vrai sur un lab neuf : le contrôle exige d'abord une
+#    règle qui pose du travail sur un agent. Il ne dépend d'aucun autre
+#    contrôle, l'exporteur compris : un contrôle éliminatoire ne doit pas
+#    échouer à cause d'un contrôle qui ne l'est pas.
 # ----------------------------------------------------------------------
 def _noeuds_vises(cible: Any, groupes: dict[str, list[str]], tous: set[str]) -> set[str]:
     """Les identifiants de nodes qu'une cible de règle désigne. Le serveur est `root`."""
@@ -237,12 +243,12 @@ def _noeuds_vises(cible: Any, groupes: dict[str, list[str]], tous: set[str]) -> 
     return _noeuds_vises(cible.get("or", []), groupes, tous)
 
 
-def _regles_qui_visent_le_serveur(host) -> list[str]:
+def _regles_qui_visent(host, noeuds: set[str]) -> list[str]:
     """Les règles actives hors système qui portent une directive active du travail
-    et visent rudder.lab.
+    et visent au moins un des nodes donnés (le serveur est `root`).
 
-    Toute directive compte, sauf « Telnet interdit » : vérifier telnet sur le
-    serveur ne lui pose rien. Une règle ou une directive désactivée ne pose
+    Toute directive compte, sauf « Telnet interdit » : vérifier telnet sur une
+    machine ne lui pose rien. Une règle ou une directive désactivée ne pose
     rien non plus : l'apprenant qui désactive au lieu de supprimer a réparé.
     """
     travail = {
@@ -258,14 +264,20 @@ def _regles_qui_visent_le_serveur(host) -> list[str]:
         if not r.get("system")
         and r.get("enabled", True)
         and travail & set(r["directives"])
-        and "root" in _noeuds_vises(r["targets"], groupes, tous)
+        and noeuds & _noeuds_vises(r["targets"], groupes, tous)
     )
 
 
 def test_le_serveur_n_a_rien_recu(host, machines, runs_forces):
-    for nom, machine in machines.items():
-        _exiger_l_exporteur(nom, machine)
-    regles = _regles_qui_visent_le_serveur(host)
+    acceptes = _acceptes(host)
+    agents = {acceptes[n] for n in AGENTS if n in acceptes}
+    assert _regles_qui_visent(host, agents), message(
+        en="No active rule sets work on web-01.lab or web-02.lab yet. This check only makes sense "
+        f"once your rule exists: it then verifies that {SERVEUR} gets none of it.",
+        fr="Aucune règle active ne pose encore de travail sur web-01.lab ou web-02.lab. Ce contrôle "
+        f"n'a de sens qu'une fois votre règle en place : il vérifie alors que {SERVEUR} n'en reçoit rien.",
+    )
+    regles = _regles_qui_visent(host, {"root"})
     assert not regles, message(
         en=f"These rules also target {SERVEUR}: {regles}. Which machines does your rule target? "
         "Its group must hold the two agents only.",
@@ -320,16 +332,24 @@ def _poser_le_site(host, machine, uuid: str, valeur: str, attendu: str) -> bool:
     return False
 
 
+def _sites_du_fichier(contenu: str) -> list[str]:
+    """Les sites que le fichier de la métrique déclare, ligne par ligne."""
+    return re.findall(r'^collecte_site\{site="([^"]*)"\} 1$', contenu, re.M)
+
+
 def test_le_fichier_suit_la_propriete(host, machines, runs_forces):
+    # Contrôle éliminatoire : il lit le fichier, pas la métrique, pour ne
+    # dépendre ni de l'exporteur ni du test du site publié. Un site écrit en
+    # dur ne suit pas la nouvelle valeur, le contrôle ne peut donc pas passer
+    # sur un lab neuf ni sur un fichier figé.
     nom = ATTENTE
     machine = machines[nom]
-    _exiger_le_site(nom, machine, SITES[nom])
     uuid = machine.run(f"cat {UUID}").stdout.strip()
     origine = _propriete_du_node(host, uuid)
     try:
         recue = _poser_le_site(host, machine, uuid, AUTRE_SITE, AUTRE_SITE)
         contenu = _contenu(machine) or ""
-        sites = _sites_publies(machine, [AUTRE_SITE])
+        sites = _sites_du_fichier(contenu)
     finally:
         # Une valeur vide retire la propriété du node : celle d'un groupe revient.
         _poser_le_site(host, machine, uuid, origine or "", SITES[nom])
@@ -340,10 +360,12 @@ def test_le_fichier_suit_la_propriete(host, machines, runs_forces):
         "minutes. Une génération est-elle en erreur dans le menu Status ?",
     )
     assert sites == [AUTRE_SITE], message(
-        en=f"The test changed the property {SITE} of {nom} to {AUTRE_SITE!r}, and the metric did not "
-        f"follow. Sites found: {sites}. Where does the site in your file come from? Content:\n{contenu}",
-        fr=f"Le test a changé la propriété {SITE} de {nom} en {AUTRE_SITE!r}, et la métrique n'a pas "
-        f"suivi. Sites trouvés : {sites}. D'où vient le site écrit dans votre fichier ? Contenu :\n{contenu}",
+        en=f"The test changed the property {SITE} of {nom} to {AUTRE_SITE!r}, and {FICHIER} did not "
+        f"follow. Sites found in the file: {sites}. Where does the site in your file come from? "
+        f"Content:\n{contenu}",
+        fr=f"Le test a changé la propriété {SITE} de {nom} en {AUTRE_SITE!r}, et {FICHIER} n'a pas "
+        f"suivi. Sites trouvés dans le fichier : {sites}. D'où vient le site écrit dans votre fichier ? "
+        f"Contenu :\n{contenu}",
     )
 
 

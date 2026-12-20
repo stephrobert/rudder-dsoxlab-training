@@ -23,8 +23,8 @@ one runs your test case on your technique, then on a damaged technique.
 
 The exam is passed from 80 % of the grading checks. Some checks are
 eliminatory: the statement names them. If one is missing, the exam fails,
-whatever the score. The grading gives the score and the verdict, nothing else:
-it does not say which test failed.
+whatever the score. The grading gives the score, the verdict and the title of
+each point you missed. It does not say why that point failed.
 
 The names of the directive and of the rule are free. The identifier of the
 technique, the name of its parameter, the file written and the property are

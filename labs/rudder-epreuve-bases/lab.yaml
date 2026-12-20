@@ -53,8 +53,10 @@ validation:
   security: false
   persistence_after_reboot: false
 
-# Le moteur ne montre jamais ces critères pendant `check` : une épreuve ne donne
-# rien. Le site les lit après l'envoi du résultat.
+# Avec `feedback: verdict` (dsoxlab 0.13.11), `check` nomme chaque critère non
+# satisfait par son libellé, sans aucun message : l'apprenant sait quel point
+# il a manqué, pas pourquoi. Le site lit aussi ces critères après l'envoi du
+# résultat.
 criteria:
   - id: acceptation
     label: "web-02.lab is accepted"

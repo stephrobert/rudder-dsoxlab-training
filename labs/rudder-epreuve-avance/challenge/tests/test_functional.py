@@ -17,8 +17,9 @@ lit auprès du service, sur les agents, après un run lancé par le contrôle.
 6. Le cas de test de ~/pg_connexions passe sur la technique de l'apprenant et
    échoue sur une technique abîmée.
 
-Aucun n'est vrai au départ. Les contrôles 3 et 4 ne comptent que si le 2
-passe, le 6 que si le 1 passe.
+Aucun n'est vrai au départ. Le 4 ne compte que si le 3 passe, le 6 que si le
+1 passe. Un contrôle éliminatoire (1, 3, 5) ne s'appuie jamais sur un autre
+contrôle : le 3 lit l'état du service, quelle que soit la cible de la règle.
 """
 
 from __future__ import annotations
@@ -113,20 +114,27 @@ def _groupe(serveur) -> str | None:
     return next((g["id"] for g in groupes if g["displayName"] == GROUPE), None)
 
 
-def _regles_sur_le_groupe(serveur) -> list[str]:
-    """Les règles actives qui visent le groupe avec une directive active de la technique."""
-    groupe = _groupe(serveur)
+def _regles_avec_la_technique(serveur) -> list[dict]:
+    """Les règles actives qui portent une directive active de la technique, quelle que soit leur cible."""
     directives = {
         d["id"] for d in _api(serveur, "/directives")["directives"]
         if d.get("techniqueName") == TECHNIQUE and d.get("enabled", True)
     }
-    trouvees = []
-    for regle in _api(serveur, "/rules")["rules"]:
-        if not regle.get("enabled") or not directives & set(regle.get("directives", [])):
-            continue
-        if groupe and f"group:{groupe}" in json.dumps(regle.get("targets", [])):
-            trouvees.append(regle["displayName"])
-    return trouvees
+    return [
+        regle for regle in _api(serveur, "/rules")["rules"]
+        if regle.get("enabled") and directives & set(regle.get("directives", []))
+    ]
+
+
+def _regles_sur_le_groupe(serveur) -> list[str]:
+    """Les règles actives qui visent le groupe avec une directive active de la technique."""
+    groupe = _groupe(serveur)
+    if not groupe:
+        return []
+    return [
+        regle["displayName"] for regle in _regles_avec_la_technique(serveur)
+        if f"group:{groupe}" in json.dumps(regle.get("targets", []))
+    ]
 
 
 def _noeud(serveur, nom: str) -> dict:
@@ -199,8 +207,13 @@ def _poste(poste, action: str) -> dict:
 
 @pytest.fixture(scope="module")
 def etat_sur_la_base(serveur, base) -> str:
-    """Contrôle 3, joué une fois : la valeur qu'emploie PostgreSQL sur web-01."""
-    if not _regles_sur_le_groupe(serveur):
+    """Contrôle 3, joué une fois : la valeur qu'emploie PostgreSQL sur web-01.
+
+    Sans aucune règle active qui porte la technique, rien ne peut écrire le
+    réglage : inutile d'attendre six runs. La cible de la règle, elle, n'est pas
+    regardée ici, c'est le contrôle 2 qui la juge.
+    """
+    if not _regles_avec_la_technique(serveur):
         return ""
     return _attendre_connexions(base, VALEUR)
 
@@ -240,7 +253,6 @@ def test_une_regle_vise_le_groupe_des_bases(serveur):
 # 3. PostgreSQL emploie la valeur sur web-01, et seulement là.
 # ----------------------------------------------------------------------
 def test_l_etat_est_sur_le_groupe_seulement(serveur, base, web, etat_sur_la_base):
-    _exiger(bool(_regles_sur_le_groupe(serveur)), 2)
     assert etat_sur_la_base == VALEUR, message(
         en=f"After a run, PostgreSQL on web-01 uses {etat_sur_la_base or 'nothing'} connections, {VALEUR} expected.",
         fr=f"Après un run, PostgreSQL sur web-01 emploie {etat_sur_la_base or 'rien'} connexions, {VALEUR} attendu.",
