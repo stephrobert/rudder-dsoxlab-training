@@ -48,8 +48,9 @@ cat /etc/apt/sources.list.d/rudder.list
 deb [arch=amd64 signed-by=/etc/apt/keyrings/rudder_apt_key.gpg] http://repository.rudder.io/apt/9.2.1/ trixie main
 ```
 
-Ce dépôt ne contient que la 9.2.1. Le dépôt `apt/9.2/` suit la branche et
-propose la dernière 9.2.x.
+Ce dépôt ne contient que la 9.2.1, et `apt/9.2.2/` ne contient que la 9.2.2. Le
+dépôt `apt/9.2/`, lui, suit la branche et propose la dernière 9.2.x : la version
+visée changerait sans vous à la prochaine sortie.
 
 ## 📦 Exercice 2 : ce que apt peut installer
 
@@ -101,7 +102,7 @@ Revenez sur le serveur avec `exit`.
 Changez la source du serveur, comme le fera la montée :
 
 ```bash
-sudo sed -i 's#/apt/9.2.1/#/apt/9.2/#' /etc/apt/sources.list.d/rudder.list
+sudo sed -i 's#/apt/9.2.1/#/apt/9.2.2/#' /etc/apt/sources.list.d/rudder.list
 sudo apt update
 apt policy rudder-server
 ```
@@ -131,7 +132,7 @@ serveur monte ses trois paquets ensemble.
 Remettez la source sur la 9.2.1, et vérifiez que plus rien ne serait monté :
 
 ```bash
-sudo sed -i 's#/apt/9.2/#/apt/9.2.1/#' /etc/apt/sources.list.d/rudder.list
+sudo sed -i 's#/apt/9.2.2/#/apt/9.2.1/#' /etc/apt/sources.list.d/rudder.list
 sudo apt update
 apt policy rudder-server
 ```
@@ -207,4 +208,74 @@ sauvegarde avant et après la montée. L'énoncé détaille ce qui est attendu :
 
 ```bash
 dsoxlab challenge rudder-monter-de-version
+```
+
+## ↩️ Après le challenge : revenir en 9.2.1
+
+Une montée peut mal se passer. Une fois le challenge réussi, entraînez-vous à
+redescendre le serveur. Cette partie n'est pas notée. Elle remet le serveur en
+9.2.1 : un `dsoxlab check` lancé ensuite échouera, c'est normal.
+
+Sur `rudder.lab`, remettez la source sur `apt/9.2.1/` avec le `sed` de
+l'exercice 4, puis lancez `sudo apt update`.
+
+**Prédiction :** la source ne propose plus que la 9.2.1. Que fera
+`sudo apt install rudder-server` ? Essayez.
+
+**Réponse :** rien. `apt` garde la version installée quand elle est plus récente
+que celle du dépôt :
+
+```text
+rudder-server is already the newest version (9.2.2-debian13).
+```
+
+Il faut donc nommer la version voulue. Simulez-le d'abord, sur un seul paquet :
+
+```bash
+sudo apt-get -s install rudder-server=9.2.1-debian13
+```
+
+**Question :** pourquoi `apt` refuse-t-il ?
+
+**Réponse :** `rudder-server` 9.2.1 exige les deux autres paquets dans la même
+version :
+
+```text
+ rudder-server : Depends: rudder-agent (= 9.2.1-debian13) but 9.2.2-debian13 is to be installed
+                 Depends: rudder-relay (= 9.2.1-debian13) but 9.2.2-debian13 is to be installed
+```
+
+**À vous :** écrivez la commande `sudo apt install` qui redescend les trois
+paquets ensemble.
+
+**Réponse :**
+
+```bash
+sudo apt install rudder-server=9.2.1-debian13 rudder-agent=9.2.1-debian13 rudder-relay=9.2.1-debian13
+```
+
+Avant de confirmer, lisez le résumé : il doit annoncer trois paquets qui
+descendent, et aucun retiré.
+
+```text
+Summary:
+  Upgrading: 0, Installing: 0, Downgrading: 3, Removing: 0, Not Upgrading: 0
+```
+
+Confirmez. Si une question porte sur `main.conf`, gardez votre fichier avec `N`.
+Lancez ensuite deux fois `sudo rudder agent run`, puis contrôlez le serveur :
+
+```bash
+dpkg-query -W rudder-server rudder-agent rudder-relay
+sudo rudder server health
+```
+
+Les trois paquets sont en `9.2.1-debian13`, et la seconde commande affiche `OK`.
+Les agents, eux, sont restés en 9.2.2.
+
+Pour remettre tout le parc dans l'état de départ du lab, lancez depuis votre
+poste :
+
+```bash
+dsoxlab reset rudder-monter-de-version
 ```

@@ -4,7 +4,7 @@
 # ses clés et son acceptation. Les fichiers de réglage modifiés sont gardés
 # (force-confold, le réglage par défaut du module apt).
 # Attend les variables de shared/versions.yml, plus :
-#   rudder_branche_voulue  dossier du dépôt (9.2 ou 9.2.1)
+#   rudder_branche_voulue  dossier du dépôt (9.2.2 ou 9.2.1)
 #   rudder_paquet_voulu    version des paquets (9.2.1-debian13)
 #   rudder_paquets_voulus  noms des paquets
 # Rend `rudder_version_changee` (changed quand apt a monté ou descendu).

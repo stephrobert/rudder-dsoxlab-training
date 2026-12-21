@@ -76,13 +76,16 @@ La [documentation d'installation de Rudder](https://docs.rudder.io/reference/9.2
 publie l'empreinte attendue, par groupes de quatre caractères :
 `7C16 9817 7904 212D D58C B4D1 9322 C330 474A 19E8`.
 
-**Question :** complétez. Les quatre derniers caractères de l'empreinte lue
-sont `____`. Ceux de l'empreinte publiée sont `____`. La clé est-elle la
-bonne ?
+**Question :** un collègue a recopié l'empreinte à la main dans la
+documentation interne de l'équipe :
+`7C16 9817 7904 212D D85C B4D1 9322 C330 474A 19E8`. Peut-on s'en servir pour
+vérifier la clé ?
 
-**Réponse :** `19E8` des deux côtés, et les autres groupes correspondent
-aussi. La clé est celle du projet. Si un seul caractère différait, il
-faudrait supprimer le fichier et ne pas aller plus loin.
+**Réponse :** non. Le cinquième groupe est `D85C` au lieu de `D58C`. Le début et
+la fin sont justes : qui ne compare que les derniers caractères ne voit pas
+l'écart. On compare les dix groupes, et avec l'empreinte que publie le projet.
+La clé que vous avez téléchargée, elle, correspond sur toute la longueur. Si un
+seul caractère différait, il faudrait supprimer le fichier et s'arrêter là.
 
 ## 📦 Exercice 2 : déclarer le dépôt
 
@@ -103,26 +106,50 @@ paquet.
 WARNING: apt does not have a stable CLI interface. Use with caution in scripts.
 ```
 
-Déclarez le dépôt de la branche 9.2. La ligne dit trois choses : quelle clé
-signe le dépôt (`signed-by=`), son adresse, et la version de Debian
-(`trixie` pour Debian 13). `tee` écrit dans un fichier qui appartient à
-root :
-
-```bash
-echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rudder_apt_key.gpg] http://repository.rudder.io/apt/9.2/ trixie main" | sudo tee /etc/apt/sources.list.d/rudder.list
-```
-
-Relisez les index, puis reposez la même question à `apt` :
-
-```bash
-sudo apt update
-```
-
-Dans la sortie, deux lignes viennent du nouveau dépôt :
+La ligne qui déclare un dépôt dit trois choses : quelle clé le signe
+(`signed-by=`, suivi du chemin de la clé), son adresse, et la version de Debian.
+Une ancienne procédure de l'équipe donne celle-ci :
 
 ```text
-Get:7 http://repository.rudder.io/apt/9.2 trixie InRelease [10.7 kB]
-Get:8 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages [2081 B]
+deb [arch=amd64] http://repository.rudder.io/apt/9.2/ bookworm main
+```
+
+Écrivez-la telle quelle dans `/etc/apt/sources.list.d/rudder.list`, avec
+`sudo nano`. Lancez `sudo apt update`, puis `echo $?`.
+
+**Question :** que répond `apt`, et avec quel code ?
+
+**Réponse :** il refuse le dépôt et rend `100` :
+
+```text
+Err:7 http://repository.rudder.io/apt/9.2 bookworm InRelease
+  Sub-process /usr/bin/sqv returned an error code (1), error message is: Missing key 7C1698177904212DD58CB4D19322C330474A19E8, which is needed to verify signature.
+(...)
+Error: The repository 'http://repository.rudder.io/apt/9.2 bookworm InRelease' is not signed.
+```
+
+La ligne ne dit pas où est la clé. Elle a deux autres défauts, qu'`apt` ne
+signale pas :
+
+- `bookworm` est le nom de Debian 12. Votre machine est une Debian 13, `trixie` ;
+- le dossier `apt/9.2/` ne garde que la dernière version de la branche. Le jour
+  où une 9.2.3 sortira, la 9.2.2 n'y sera plus. Le dossier `apt/9.2.2/` ne
+  contient que la 9.2.2.
+
+**À vous :** corrigez les trois défauts dans le fichier.
+
+**Réponse :** la ligne complète est :
+
+```text
+deb [arch=amd64 signed-by=/etc/apt/keyrings/rudder_apt_key.gpg] http://repository.rudder.io/apt/9.2.2/ trixie main
+```
+
+Relancez `sudo apt update`. Cette fois, deux lignes de la sortie viennent du
+dépôt Rudder (les numéros en tête peuvent varier) :
+
+```text
+Get:7 http://repository.rudder.io/apt/9.2.2 trixie InRelease [10.7 kB]
+Get:8 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages [2081 B]
 ```
 
 Relancez `apt policy rudder-server`.
@@ -138,7 +165,7 @@ rudder-server:
   Candidate: 9.2.2-debian13
   Version table:
      9.2.2-debian13 500
-        500 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages
+        500 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages
 ```
 
 La version `9.2.2-debian13`, depuis `repository.rudder.io`. `Installed:
@@ -152,22 +179,24 @@ Déplacez la clé hors de son dossier, le temps d'un essai :
 sudo mv /etc/apt/keyrings/rudder_apt_key.gpg /tmp/
 ```
 
-**Prédiction :** `sudo apt update` va-t-il s'arrêter en erreur ?
+**Prédiction :** `sudo apt update` va-t-il encore rendre `100` ?
 
 Lancez-le, puis affichez son code de retour avec `echo $?`.
 
-**Réponse :** non. La commande va jusqu'au bout et rend `0`. Mais la sortie
-contient une erreur et un avertissement :
+**Réponse :** non, il rend `0`. Mais la sortie contient une erreur et un
+avertissement :
 
 ```text
-Err:7 http://repository.rudder.io/apt/9.2 trixie InRelease
+Err:7 http://repository.rudder.io/apt/9.2.2 trixie InRelease
   Sub-process /usr/bin/sqv returned an error code (1), error message is: Error: Failed to parse keyring "/etc/apt/keyrings/rudder_apt_key.gpg" (...)
 Warning: An error occurred during the signature verification. The repository is not updated and the previous index files will be used. (...)
 ```
 
-`apt` n'a pas pu vérifier la signature : il garde les anciens index du dépôt
-au lieu de les mettre à jour. Un script qui ne regarde que le code de retour
-ne voit rien. Il faut lire la sortie.
+`apt` n'a pas pu vérifier la signature. Mais il a déjà lu ce dépôt une fois : il
+garde les anciens index au lieu de les mettre à jour, et ne compte pas cela
+comme un échec. Avec la ligne fautive, il n'avait aucun index à garder : il a
+rendu `100`. Un script qui ne regarde que le code de retour ne voit donc pas
+une clé disparue. Il faut lire la sortie.
 
 Remettez la clé à sa place. Vous connaissez la commande : c'est le même
 `mv`, dans l'autre sens. Relancez ensuite `sudo apt update` : la ligne
@@ -175,10 +204,10 @@ Remettez la clé à sa place. Vous connaissez la commande : c'est le même
 
 ## ⬇️ Exercice 3 : installer une version précise
 
-`apt install rudder-server` installerait la dernière version du dépôt. Le
-jour où une 9.2.3 sortira, deux serveurs installés à une semaine d'écart ne
-seront plus identiques. On écrit donc la version voulue après le nom du
-paquet, avec un `=`.
+`apt install rudder-server` installe la version que propose le dépôt déclaré.
+Si quelqu'un change cette ligne, la même commande installe une autre version.
+On écrit donc aussi la version voulue après le nom du paquet, avec un `=` : si
+le dépôt ne l'a pas, `apt` refuse au lieu d'en installer une autre.
 
 **À compléter :** la commande qui installe exactement la version candidate
 lue à l'exercice 2.
@@ -191,13 +220,16 @@ sudo apt install rudder-server=______________
 ce qu'il va faire avant de demander confirmation :
 
 ```text
-0 upgraded, 78 newly installed, 0 to remove and 0 not upgraded.
-After this operation, 936 MB of additional disk space will be used.
+Summary:
+  Upgrading: 0, Installing: 107, Removing: 0, Not Upgrading: 0
+  Download size: 407 MB
+  Space needed: 1027 MB / 19.0 GB available
 ```
 
-78 paquets : Java pour l'interface, PostgreSQL pour les rapports, OpenLDAP
-pour l'inventaire, Apache en frontal. L'installation prend une ou deux
-minutes. Elle se termine par :
+Le nombre peut être plus petit si vous recommencez le lab : des paquets restent
+de la première installation. `apt` installe Java pour l'interface, PostgreSQL
+pour les rapports, OpenLDAP pour l'inventaire, Apache en frontal. Comptez deux à
+trois minutes. L'installation se termine par :
 
 ```text
  INFO All postinstall scripts ran successfully
@@ -213,7 +245,7 @@ est présent sur la machine.
 
 ```text
  *** 9.2.2-debian13 500
-        500 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages
+        500 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages
         100 /var/lib/dpkg/status
 ```
 
@@ -273,42 +305,60 @@ déduisez-vous ?
 
 **Réponse :** 5432 (PostgreSQL), 389 (OpenLDAP), 3030 (rudder-relayd), 8080
 (Java, l'application Rudder) et 25 (exim4). Ce sont des services internes :
-personne ne les joint depuis le réseau. Apache, sur 443, reçoit les requêtes
-et les passe à l'application sur 8080.
-
-La documentation de Rudder donne les flux à ouvrir dans un pare-feu :
-
-| De | Vers | Port | Pour |
-| --- | --- | --- | --- |
-| Navigateur, client de l'API | serveur | 443/tcp | interface web et API |
-| Agent | serveur | 443/tcp | envoyer inventaires et rapports, récupérer des fichiers |
-| Agent | serveur | 5309/tcp | récupérer ses règles (agents Linux) |
-| Serveur | agent | 5309/tcp | facultatif : déclencher un run à distance |
-
-**Question :** Rudder connaît aussi un mode « HTTPS seul », où les agents
-n'utilisent plus le 5309. Par où l'agent récupère-t-il alors ses règles ?
-
-**Réponse :** par le 443, comme le reste. Ce mode n'est pas actif par
-défaut, et ce lab ne l'active pas : ici, les agents Linux récupèrent leurs
-règles sur le 5309, qui doit donc leur rester ouvert. Le port 80 d'Apache,
-lui, n'apparaît dans aucun flux du tableau.
-
-Dernière vérification, l'interface répond-elle ? `curl` interroge la page
-d'accueil. `-k` accepte le certificat auto-signé, `-s` cache la barre de
-progression, `-o /dev/null` jette la page, et `-w` n'affiche que le code
-HTTP :
+personne ne devrait pouvoir les joindre depuis le réseau. Vérifiez-le sur le
+8080. Interrogez l'application par l'adresse interne, puis par l'adresse que
+voient les autres machines :
 
 ```bash
-curl -k -s -o /dev/null -w "%{http_code}\n" https://localhost/rudder/
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/rudder/
+curl -s -o /dev/null -w "%{http_code}\n" http://10.10.150.11:8080/rudder/
+```
+
+`-s` cache la barre de progression, `-o /dev/null` jette la page, et `-w`
+n'affiche que le code HTTP.
+
+**Question :** que répond chaque commande ?
+
+**Réponse :** `200` pour la première, `000` pour la seconde. `000` veut dire
+qu'aucune réponse n'est venue : rien n'écoute sur `10.10.150.11:8080`. Sans
+`-s -o /dev/null -w`, `curl` le dit en toutes lettres :
+
+```text
+curl: (7) Failed to connect to 10.10.150.11 port 8080 after 0 ms: Could not connect to server
+```
+
+Depuis le réseau, on passe par Apache, sur le 443, qui transmet à
+l'application. **À vous :** écrivez la commande `curl` qui interroge
+`/rudder/` en HTTPS sur `10.10.150.11`. Le certificat est auto-signé : il faut
+ajouter `-k` pour que `curl` l'accepte.
+
+**Réponse :**
+
+```bash
+curl -k -s -o /dev/null -w "%{http_code}\n" https://10.10.150.11/rudder/
 ```
 
 ```text
 200
 ```
 
-Un `503` veut dire que l'interface démarre encore, ou que son démarrage a
-échoué. `apt` ne signale pas cet échec. Si le `503` dure plus d'une minute,
-lancez `sudo systemctl restart rudder-jetty`, puis refaites le test.
+Gardez cette commande, elle resservira. Un `503` veut dire que l'interface
+démarre encore, ou que son démarrage a échoué. `apt` ne signale pas cet échec.
+Si le `503` dure plus d'une minute, lancez
+`sudo systemctl restart rudder-jetty`, puis refaites le test.
+
+**Question :** un pare-feu protège ce serveur. Quels ports faut-il ouvrir pour
+les agents, et lequel pour les administrateurs ?
+
+**Réponse :** les agents Linux ont besoin du 443 (inventaires et rapports) et du
+5309 (récupérer leurs politiques). Les administrateurs n'ont besoin que du 443.
+Le tableau complet des flux est dans la leçon.
+
+**Question :** Rudder connaît aussi un mode « HTTPS seul », où les agents
+n'utilisent plus le 5309. Par où l'agent récupère-t-il alors ses règles ?
+
+**Réponse :** par le 443, comme le reste. Ce mode n'est pas actif par
+défaut, et ce lab ne l'active pas : ici, le 5309 doit rester ouvert aux agents.
 
 ## 👤 Exercice 5 : créer un compte
 

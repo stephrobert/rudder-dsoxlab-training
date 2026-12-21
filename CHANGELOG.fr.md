@@ -31,3 +31,11 @@ labs, ce qui casse la progression déjà enregistrée des apprenants.
 - L'installation de Rudder par les labs échouait sur une Debian minimale quand
   l'apprenant n'avait pas commencé par le premier lab : la recette lisait
   l'empreinte de la clé avec `gpg` sans installer `gnupg`.
+- Les labs installent Rudder depuis `apt/9.2.2/`, et non plus `apt/9.2/`. Ce
+  dernier ne garde que la dernière version de la branche : à la sortie de la
+  9.2.3, l'installation de la 9.2.2 aurait échoué.
+- Les cours d'installation du serveur et de l'agent disent dans quel cas
+  `apt update` rend `100` quand la clé du dépôt manque, et dans quel cas il
+  rend `0`.
+- Le cours de `rudder-monter-de-version` fait pratiquer le retour du serveur en
+  9.2.1, après le challenge et sans note.

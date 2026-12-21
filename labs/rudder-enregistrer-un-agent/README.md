@@ -64,13 +64,13 @@ Check your work at each step:
   lines (the leading numbers may differ):
 
 ```text
-Get:5 http://repository.rudder.io/apt/9.2 trixie InRelease [10.7 kB]
-Get:6 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages [2081 B]
+Get:5 http://repository.rudder.io/apt/9.2.2 trixie InRelease [10.7 kB]
+Get:6 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages [2081 B]
 ```
 
-These two lines can be missing without `apt update` failing: it ends
-normally and skips the repository. Then look for a `W:` warning that
-mentions `repository.rudder.io`. Two common typos:
+If they are missing, `apt update` ends with an `Error:` line that mentions
+`repository.rudder.io`, and returns code `100`. The `Warning:` line just above
+gives the cause. Two common typos:
 
 - `Failed to parse keyring "…" … No such file or directory`: the path after
   `signed-by=` does not match the downloaded file;
@@ -92,7 +92,7 @@ rudder-agent:
   Candidate: 9.2.2-debian13
   Version table:
      9.2.2-debian13 500
-        500 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages
+        500 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages
 ```
 
 Now install the pinned version. Fill in:
@@ -110,7 +110,7 @@ Summary:
   Space needed: 60.3 MB / 8749 MB available
 ```
 
-In the previous lab, the server installed 78 packages. Why does the agent
+In the previous lab, the server installed about a hundred packages. Why does the agent
 install only one?
 
 **Answer:** the `rudder-agent` package ships everything it needs: the
