@@ -3,7 +3,9 @@
 # catalogue, source `apt/9.2.2/` comprise. La montée se fait par apt, sans
 # réinstaller : les labs suivants retrouvent leurs nodes acceptés. Le run du
 # serveur suit la montée, sans quoi les rapports des agents sont refusés
-# quelques minutes. Les sauvegardes du lab sont retirées.
+# quelques minutes. Les sauvegardes du lab sont retirées. Une machine sans
+# agent, comme après le nettoyage de rudder-enregistrer-un-agent, reste sans
+# agent : il n'y a rien à monter, et la clé du dépôt n'y est plus.
 - name: Remettre le serveur en 9.2.2
   hosts: lab_target
   become: true
@@ -63,21 +65,33 @@
     - name: Remettre l'agent en marche
       ansible.builtin.include_tasks: ../../shared/agent-actif.yml
 
-    - name: Monter l'agent en 9.2.2
-      ansible.builtin.include_tasks: ../../shared/paquets-en-version.yml
-      vars:
-        rudder_branche_voulue: "{{ rudder_branche }}"
-        rudder_paquet_voulu: "{{ rudder_paquet }}"
-        rudder_paquets_voulus: [rudder-agent]
+    - name: Relever les paquets installés
+      ansible.builtin.package_facts:
 
-    - name: Faire rendre compte à l'agent en 9.2.2
-      ansible.builtin.shell: |
-        rudder agent update > /dev/null || exit 1
-        rudder agent run | grep -q 'Reports sent'
-      args:
-        executable: /bin/bash
-      register: rudder_run_agent
-      until: rudder_run_agent.rc == 0
-      retries: 18
-      delay: 10
-      changed_when: true
+    - name: Retirer les restes d'un agent absent
+      when: "'rudder-agent' not in ansible_facts.packages"
+      ansible.builtin.include_tasks: ../../shared/agent-vierge.yml
+      vars:
+        rudder_serveur: "{{ groups['lab_target'] | first }}"
+
+    - name: Remettre en 9.2.2 un agent installé
+      when: "'rudder-agent' in ansible_facts.packages"
+      block:
+        - name: Monter l'agent en 9.2.2
+          ansible.builtin.include_tasks: ../../shared/paquets-en-version.yml
+          vars:
+            rudder_branche_voulue: "{{ rudder_branche }}"
+            rudder_paquet_voulu: "{{ rudder_paquet }}"
+            rudder_paquets_voulus: [rudder-agent]
+
+        - name: Faire rendre compte à l'agent en 9.2.2
+          ansible.builtin.shell: |
+            rudder agent update > /dev/null || exit 1
+            rudder agent run | grep -q 'Reports sent'
+          args:
+            executable: /bin/bash
+          register: rudder_run_agent
+          until: rudder_run_agent.rc == 0
+          retries: 18
+          delay: 10
+          changed_when: true
