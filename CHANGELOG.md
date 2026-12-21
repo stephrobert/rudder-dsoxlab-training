@@ -37,3 +37,6 @@ by learners.
   because the repository key is missing, and when it returns `0`.
 - The `rudder-monter-de-version` course has you practise bringing the server back
   to 9.2.1, after the challenge and without a score.
+- `dsoxlab clean rudder-monter-de-version` failed when web-01.lab and
+  web-02.lab had no agent, for instance right after cleaning
+  `rudder-enregistrer-un-agent`. It now leaves those machines without an agent.

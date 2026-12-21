@@ -39,3 +39,6 @@ labs, ce qui casse la progression déjà enregistrée des apprenants.
   rend `0`.
 - Le cours de `rudder-monter-de-version` fait pratiquer le retour du serveur en
   9.2.1, après le challenge et sans note.
+- `dsoxlab clean rudder-monter-de-version` échouait quand web-01.lab et
+  web-02.lab n'avaient pas d'agent, par exemple juste après le nettoyage de
+  `rudder-enregistrer-un-agent`. Il laisse maintenant ces machines sans agent.
