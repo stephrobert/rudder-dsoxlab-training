@@ -30,3 +30,10 @@ by learners.
 - Installing Rudder from a lab failed on a minimal Debian when the learner had
   not started with the first lab: the recipe read the key fingerprint with
   `gpg` without installing `gnupg`.
+- The labs install Rudder from `apt/9.2.2/`, no longer from `apt/9.2/`. The
+  latter only keeps the latest version of the branch: once 9.2.3 is out,
+  installing 9.2.2 would have failed.
+- The server and agent installation courses say when `apt update` returns `100`
+  because the repository key is missing, and when it returns `0`.
+- The `rudder-monter-de-version` course has you practise bringing the server back
+  to 9.2.1, after the challenge and without a score.

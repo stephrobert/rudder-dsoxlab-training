@@ -1,6 +1,6 @@
 ---
 # Joué par `dsoxlab clean` : remet le parc en 9.2.2, la version commune du
-# catalogue, source `apt/9.2/` comprise. La montée se fait par apt, sans
+# catalogue, source `apt/9.2.2/` comprise. La montée se fait par apt, sans
 # réinstaller : les labs suivants retrouvent leurs nodes acceptés. Le run du
 # serveur suit la montée, sans quoi les rapports des agents sont refusés
 # quelques minutes. Les sauvegardes du lab sont retirées.

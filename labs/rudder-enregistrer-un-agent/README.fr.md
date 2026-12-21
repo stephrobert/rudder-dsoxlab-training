@@ -65,14 +65,13 @@ Vérifiez votre travail à chaque étape :
   (les numéros en tête peuvent varier) :
 
 ```text
-Get:5 http://repository.rudder.io/apt/9.2 trixie InRelease [10.7 kB]
-Get:6 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages [2081 B]
+Get:5 http://repository.rudder.io/apt/9.2.2 trixie InRelease [10.7 kB]
+Get:6 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages [2081 B]
 ```
 
-Ces deux lignes peuvent manquer sans que `apt update` échoue : il se
-termine normalement et ignore le dépôt. Cherchez alors un avertissement
-`W:` qui mentionne `repository.rudder.io`. Deux erreurs de frappe
-fréquentes :
+Si elles manquent, `apt update` se termine par une ligne `Error:` qui
+mentionne `repository.rudder.io`, et rend le code `100`. La ligne `Warning:`
+juste au-dessus donne la cause. Deux erreurs de frappe fréquentes :
 
 - `Failed to parse keyring "…" … No such file or directory` : le chemin
   après `signed-by=` ne correspond pas au fichier téléchargé ;
@@ -95,7 +94,7 @@ rudder-agent:
   Candidate: 9.2.2-debian13
   Version table:
      9.2.2-debian13 500
-        500 http://repository.rudder.io/apt/9.2 trixie/main amd64 Packages
+        500 http://repository.rudder.io/apt/9.2.2 trixie/main amd64 Packages
 ```
 
 Installez maintenant la version épinglée. Complétez :
@@ -113,7 +112,7 @@ Summary:
   Space needed: 60.3 MB / 8749 MB available
 ```
 
-Au lab précédent, le serveur installait 78 paquets. Pourquoi l'agent n'en
+Au lab précédent, le serveur installait une centaine de paquets. Pourquoi l'agent n'en
 installe-t-il qu'un seul ?
 
 **Réponse :** le paquet `rudder-agent` embarque tout ce dont il a besoin :

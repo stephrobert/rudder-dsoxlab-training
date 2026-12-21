@@ -143,9 +143,9 @@ def test_le_serveur_est_en_9_2_2(host):
     retard = {p: v for p, v in versions.items() if v != NOUVELLE}
     assert not retard, message(
         en=f"On {SERVEUR}, these packages are not in {NOUVELLE}: {retard}. Point the apt source to "
-        "apt/9.2/, run `apt update`, then install rudder-server.",
+        "apt/9.2.2/, run `apt update`, then install rudder-server.",
         fr=f"Sur {SERVEUR}, ces paquets ne sont pas en {NOUVELLE} : {retard}. Pointez la source apt "
-        "sur apt/9.2/, lancez `apt update`, puis installez rudder-server.",
+        "sur apt/9.2.2/, lancez `apt update`, puis installez rudder-server.",
     )
     sante = host.run("rudder server health")
     assert sante.rc == 0, message(

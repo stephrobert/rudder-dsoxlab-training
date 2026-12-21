@@ -1,7 +1,10 @@
 ---
 # La combinaison testée par ce catalogue. Une seule source : les tâches de
 # shared/ et les tests des labs lisent les mêmes valeurs.
-rudder_branche: "9.2"
+# Le dossier du dépôt APT est celui de la version, pas celui de la branche :
+# `apt/9.2/` ne garde que la dernière 9.2.x, et le paquet épinglé y
+# disparaîtrait à la sortie de la suivante. `apt/9.2.2/` ne contient que lui.
+rudder_branche: "9.2.2"
 rudder_paquet: "9.2.2-debian13"
 rudder_suite_debian: trixie
 
